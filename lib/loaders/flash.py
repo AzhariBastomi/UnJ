@@ -3,7 +3,7 @@ loaders/flash.py — Flash test loader.
 
 Auto-discover dari commands/flash/config/*.json.
 Satu file JSON = satu FlashTestSource = satu project flash.
-Format JSON: "tests" list (sama seperti TM81/BEXA), tiap entry = satu region flash.
+Format JSON: "tests" list (sama seperti CL23/BEXA), tiap entry = satu region flash.
 """
 
 import logging
@@ -27,7 +27,7 @@ class FlashTestSource(JsonTestSource):
         stem            = os.path.splitext(os.path.basename(json_path))[0]
         self._proj_name = stem
         self._label     = data.get("label", stem.upper())
-        # prefix dari JSON (mis. "flash:tm81") → module names: "flash:tm81:boot"
+        # prefix dari JSON (mis. "flash:cl23") → module names: "flash:cl23:boot"
         self.prefix     = data.get("prefix", f"flash:{stem}")
 
     def label(self) -> str:
@@ -111,7 +111,7 @@ def _scan_flash_sources() -> list[FlashTestSource]:
     # posisi yang sama) -- lihat loaders/gherkin_common.py.
     # Kalau ada features/<stem>.feature yang cocok, GANTI source JSON di
     # posisi yang sama (bukan baris tambahan) -- lihat catatan yang sama di
-    # loaders/tm81.py._scan_tm81_sources().
+    # loaders/cl23.py._scan_cl23_sources().
     try:
         from loaders.gherkin_common import wrap_if_feature_exists
         for _i, _s in enumerate(sources):

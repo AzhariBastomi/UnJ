@@ -227,7 +227,7 @@ class BuildMixin:
 
         Barcode produksi berisi dua bagian dipisah ';'. SN tetap tinggal di
         field, DevEUI dikirim ke context supaya dipakai step Set DevEUI
-        (lihat commands/tm81/lora_set_dev_eui.py).
+        (lihat commands/cl23/lora_set_dev_eui.py).
         Return True kalau field ikut diubah.
         """
         raw = self._device_var.get()
@@ -324,24 +324,24 @@ class BuildMixin:
             return
         sn        = self._device_var.get().strip()
         has_tests = bool(self._test_names)
-        has_tm81  = any(
-            n.startswith("tm81:") or n.startswith("tm81_")
+        has_cl23  = any(
+            n.startswith("cl23:") or n.startswith("cl23_")
             for n in self._test_names
         )
-        sn_ok = sn or not has_tm81
+        sn_ok = sn or not has_cl23
 
         fw_ok = getattr(self, "_fw_ok_cache", None)
         if fw_ok is None:
             fw_ok = True
             _ota_proj = next(
-                (p.rstrip(":") for p in ("tm81_ota:", "tm81_ota2:", "tm81_ota_bl:") if self._project == p.rstrip(":")),
+                (p.rstrip(":") for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:") if self._project == p.rstrip(":")),
                 None
             )
             if _ota_proj:
                 try:
                     _ota_path = os.path.join(
                         os.path.dirname(os.path.abspath(__file__)),
-                        "..", "commands", "tm81", "config", f"{_ota_proj}.json"
+                        "..", "commands", "cl23", "config", f"{_ota_proj}.json"
                     )
                     with open(_ota_path, encoding="utf-8") as _f:
                         fw_ok = bool(_json.load(_f).get("fw_version", "").strip())

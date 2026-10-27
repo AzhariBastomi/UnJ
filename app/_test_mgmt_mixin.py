@@ -43,7 +43,7 @@ class TestMgmtMixin:
         if new_proj and self._project != new_proj:
             self._project = new_proj
             self._refresh_project_label()
-            if new_proj == "tm81" or new_proj.startswith("tm81_"):
+            if new_proj == "cl23" or new_proj.startswith("cl23_"):
                 self._keepalive.start()
             else:
                 self._keepalive.stop()
@@ -83,8 +83,8 @@ class TestMgmtMixin:
                     _json.dump(data, f, indent=2, ensure_ascii=False)
                 log.info("[clear] flash.json[%s]: semua field 'file' direset", flash_proj)
 
-            elif any(project == p.rstrip(":") for p in ("tm81_ota:", "tm81_ota2:", "tm81_ota_bl:")):
-                path = os.path.join(_ROOT, "..", "commands", "tm81", "config",
+            elif any(project == p.rstrip(":") for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:")):
+                path = os.path.join(_ROOT, "..", "commands", "cl23", "config",
                                     f"{project}.json")
                 with open(path, encoding="utf-8") as f:
                     data = _json.load(f)

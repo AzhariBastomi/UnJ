@@ -86,13 +86,13 @@ class SettingsMixin:
 
     def _get_ota_dialog_kwargs(self) -> dict:
         _cfg_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                "..", "commands", "tm81", "config")
+                                "..", "commands", "cl23", "config")
         active_json = None
-        for p in ("tm81_ota:", "tm81_ota2:", "tm81_ota_bl:"):
+        for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:"):
             prefix_key = p.rstrip(":")
             if any(n.startswith(p) for n in self._test_names):
                 try:
-                    from loaders.tm81 import get_ota_json_path
+                    from loaders.cl23 import get_ota_json_path
                     active_json = get_ota_json_path(prefix_key)
                 except Exception:
                     pass

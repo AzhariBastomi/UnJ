@@ -24,7 +24,7 @@ from __future__ import annotations
 import logging
 import os, sys, json, threading
 from typing import Optional
-from serial_comm import SerialComm, SerialConfig, FrameParser, RawLineParser, TM81Parser
+from serial_comm import SerialComm, SerialConfig, FrameParser, RawLineParser, CL23Parser
 
 _log = logging.getLogger(__name__)
 
@@ -86,8 +86,8 @@ def _make_parser(name: str):
     end   = d.get("frame_end",   ">").encode()
     if kind == "raw":
         return RawLineParser()
-    elif kind == "tm81":
-        return TM81Parser(
+    elif kind == "cl23":
+        return CL23Parser(
             crc_type  = d.get("crc_type",  "crc32mpeg2"),
             crc_bytes = d.get("crc_bytes", 4),
             crc_bigend= d.get("crc_bigend", False),
@@ -110,21 +110,28 @@ def _direct_port(name: str) -> Optional[str]:
     return None
 
 
-def _scan_port_by_name(keyword: str) -> Optional[str]:
-    """Cari COM port yang cocok dengan keyword (description/manufacturer/product/hwid)."""
+def _scan_ports_by_name(keyword: str) -> list:
+    """Semua COM port yang cocok dengan keyword (description/manufacturer/product/hwid)."""
     if not keyword:
-        return None
+        return []
     kw = keyword.lower()
+    found = []
     try:
         import serial.tools.list_ports as lp
         for p in lp.comports():
             haystack = " ".join(str(x or "") for x in (
                 p.description, p.manufacturer, p.product, p.hwid, p.name, p.device))
             if kw in haystack.lower():
-                return p.device
+                found.append(p.device)
     except Exception as e:
         _log.debug("[serial_manager] scan port gagal: %s", e)
-    return None
+    return found
+
+
+def _scan_port_by_name(keyword: str) -> Optional[str]:
+    """COM port PERTAMA yang cocok dengan keyword."""
+    found = _scan_ports_by_name(keyword)
+    return found[0] if found else None
 
 
 def _available_ports() -> list:
@@ -314,6 +321,36 @@ def _register_debug_rx(comm: SerialComm, name: str):
             if raw:
                 rx_log.debug("RX (raw): %r", raw)
     comm.on_data(_on_data)
+
+
+def connect_all_ports(base: str) -> list:
+    """Buka koneksi ke SEMUA port yang cocok dengan device_name koneksi `base`
+    (mis. beberapa adapter CH340 untuk FOTA multi-device).
+
+    Port pertama tetap lewat koneksi `base` itu sendiri; port lain jadi koneksi
+    turunan "<base>@<port>" dengan setting yang sama, dikunci ke port tsb.
+    Return nama koneksi yang berhasil terhubung (urut: base dulu).
+    """
+    names = [base] if connect(base) else []
+    c   = get_comm(base)
+    own = getattr(c and c._port, "port", None)
+    for port in _scan_ports_by_name(_CONN_DEFS.get(base, {}).get("device_name", "")):
+        if port == own:
+            continue
+        name = f"{base}@{port}"
+        if name not in _CONN_DEFS:
+            d = {k: v for k, v in _CONN_DEFS.get(base, {}).items() if k != "device_name"}
+            d["port_windows"] = d["port_linux"] = port
+            _CONN_DEFS[name] = d
+        if connect(name):
+            names.append(name)
+    return names
+
+
+def clones(base: str) -> list:
+    """Koneksi turunan "<base>@<port>" (lihat connect_all_ports) yang sedang terhubung."""
+    return [n for n, c in list(_conns.items())
+            if n.startswith(base + "@") and c.is_connected()]
 
 
 def disconnect(conn: str = None):

@@ -1,5 +1,5 @@
 {
-  "_doc": "Step library BEXA -- diekstrak otomatis dari bexa_test.json supaya suite baru bisa dibuat via 1 file .feature saja (lean), mirip pola _steps.json di commands/tm81/config/. Definisi kanonik tiap step (label, command_class) ada di sini.",
+  "_doc": "Step library BEXA -- diekstrak otomatis dari bexa_test.json supaya suite baru bisa dibuat via 1 file .feature saja (lean), mirip pola _steps.json di commands/cl23/config/. Definisi kanonik tiap step (label, command_class) ada di sini.",
   "steps": {
     "config_request": {
       "label": "Config Request",

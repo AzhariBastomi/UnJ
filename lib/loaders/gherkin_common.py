@@ -1,6 +1,6 @@
 """
 loaders/gherkin_common.py -- Utilitas generik untuk bikin varian "Gherkin"
-dari JsonTestSource MANA PUN (TM81, BEXA, Flash, dst): urutan + seleksi step
+dari JsonTestSource MANA PUN (CL23, BEXA, Flash, dst): urutan + seleksi step
 dibaca dari file .feature, isi tiap step (command_class, params, validate,
 expect) tetap dari resolusi JSON asli -- jadi perilaku eksekusi 100% sama
 dengan source JSON biasa, cuma urutan/pilihannya yang beda. Kalimat di
@@ -9,12 +9,12 @@ JSON -- tidak perlu file map terpisah kecuali ada kasus lama yang masih
 punya _map_<stem>.json (dipakai sbg fallback saja, lihat _load_step_map()).
 
 Dipakai lewat wrap_if_feature_exists(source) -- lihat pemanggilannya di
-_scan_tm81_sources() (loaders/tm81.py), _scan_flash_sources() (loaders/flash.py),
+_scan_cl23_sources() (loaders/cl23.py), _scan_flash_sources() (loaders/flash.py),
 dan get_bexa_extra_sources() (loaders/bexa.py).
 
 Tidak spesifik ke satu device: bekerja untuk source class apa pun yang
 mewarisi JsonTestSource (lihat loaders/base.py), termasuk yang __init__-nya
-menerima json_path (TM81*, FlashTestSource) maupun yang json_path-nya
+menerima json_path (CL23*, FlashTestSource) maupun yang json_path-nya
 konstanta class-level tanpa __init__ sendiri (BexaTestSource).
 """
 
@@ -126,7 +126,7 @@ def _build_gherkin_class(base_cls, feature_path):
     bukan jadi baris terpisah.
 
     __init__ dipanggil lewat base_cls langsung (bukan super()) supaya cocok
-    baik base_cls punya __init__(self, json_path) sendiri (TM81*, Flash)
+    baik base_cls punya __init__(self, json_path) sendiri (CL23*, Flash)
     ataupun tidak -- json_path-nya konstanta class-level (BEXA).
     """
 

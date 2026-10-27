@@ -18,8 +18,8 @@ from test_loader import (
     discover_tests, load_test,
     get_flash_sources,
     get_voltage_sources,
-    load_tm81_tests,      tm81_module_names,      tm81_label,
-    get_tm81_extra_sources,
+    load_cl23_tests,      cl23_module_names,      cl23_label,
+    get_cl23_extra_sources,
     load_bexa_tests,      bexa_module_names,      bexa_label,
 )
 
@@ -34,7 +34,7 @@ _TYPE_BG = {
 class AddTestDialog(TouchPopupMixin, tk.Toplevel):
     """
     Picker dialog — tiap modul punya tombol Add sendiri.
-    Project logic: hanya satu project (tm81/flash) aktif sekaligus.
+    Project logic: hanya satu project (cl23/flash) aktif sekaligus.
     Universal tasks (voltage, dll.) selalu bisa ditambahkan.
     """
 
@@ -79,13 +79,13 @@ class AddTestDialog(TouchPopupMixin, tk.Toplevel):
         # ── Header (di luar area scroll) ───────────────────────────────────
         if self._current_project:
             msg = {
-                "tm81":        "Project aktif: TM81  (flash / OTA / BEXA tidak bisa ditambahkan)",
-                "flash":       "Project aktif: Flash  (tm81 / OTA / BEXA tidak bisa ditambahkan)",
-                "tm81_ota":    "Project aktif: TM81 OTA  (tm81 / flash / BEXA tidak bisa ditambahkan)",
-                "tm81_ota2":   "Project aktif: TM81 OTA2  (tm81 / flash / BEXA tidak bisa ditambahkan)",
-                "tm81_ota_bl": "Project aktif: TM81 OTA BL  (tm81 / flash / BEXA tidak bisa ditambahkan)",
-                "bexa":        "Project aktif: BEXA  (tm81 / flash / OTA tidak bisa ditambahkan)",
-                "tm81_join":   "Project aktif: TM81 Join  (flash / OTA / BEXA tidak bisa ditambahkan)",
+                "cl23":        "Project aktif: CL23  (flash / OTA / BEXA tidak bisa ditambahkan)",
+                "flash":       "Project aktif: Flash  (cl23 / OTA / BEXA tidak bisa ditambahkan)",
+                "cl23_ota":    "Project aktif: CL23 OTA  (cl23 / flash / BEXA tidak bisa ditambahkan)",
+                "cl23_ota2":   "Project aktif: CL23 OTA2  (cl23 / flash / BEXA tidak bisa ditambahkan)",
+                "cl23_ota_bl": "Project aktif: CL23 OTA BL  (cl23 / flash / BEXA tidak bisa ditambahkan)",
+                "bexa":        "Project aktif: BEXA  (cl23 / flash / OTA tidak bisa ditambahkan)",
+                "cl23_join":   "Project aktif: CL23 Join  (flash / OTA / BEXA tidak bisa ditambahkan)",
             }.get(self._current_project, f"Project aktif: {self._current_project}")
             tk.Label(self, text=msg, font=("TkDefaultFont", 9), fg=C["sub"],
                      bg=C["surface"], pady=4, anchor="w").pack(fill="x", padx=12)
@@ -178,16 +178,16 @@ class AddTestDialog(TouchPopupMixin, tk.Toplevel):
                  _vnames[0], "normal",
                  lambda s=_vsrc: self._add_all_from_source(s))
 
-        # TM81 core
-        tm81_names = tm81_module_names()
-        if tm81_names:
-            st  = self._btn_state("tm81")
-            lbl = tm81_label()
-            _row(f"{lbl} ({len(tm81_names)} test)", "auto",
-                 f"{len(tm81_names)} entry", st, self._add_all_tm81)
+        # CL23 core
+        cl23_names = cl23_module_names()
+        if cl23_names:
+            st  = self._btn_state("cl23")
+            lbl = cl23_label()
+            _row(f"{lbl} ({len(cl23_names)} test)", "auto",
+                 f"{len(cl23_names)} entry", st, self._add_all_cl23)
 
-        # Auto-discovered TM81 extra sources (OTA, Join, dll.)
-        for _src in get_tm81_extra_sources():
+        # Auto-discovered CL23 extra sources (OTA, Join, dll.)
+        for _src in get_cl23_extra_sources():
             _names = _src.module_names()
             if not _names:
                 continue
@@ -230,8 +230,8 @@ class AddTestDialog(TouchPopupMixin, tk.Toplevel):
         self._on_add(load_test(module_name), module_name)
         self.destroy()
 
-    def _add_all_tm81(self):
-        items_and_names = list(zip(load_tm81_tests(), tm81_module_names()))
+    def _add_all_cl23(self):
+        items_and_names = list(zip(load_cl23_tests(), cl23_module_names()))
         if self._on_add_batch:
             self._on_add_batch(items_and_names)
         else:
@@ -240,7 +240,7 @@ class AddTestDialog(TouchPopupMixin, tk.Toplevel):
         self.destroy()
 
     def _add_all_from_source(self, src):
-        """Generic handler untuk semua auto-discovered TM81 sources."""
+        """Generic handler untuk semua auto-discovered CL23 sources."""
         items_and_names = list(zip(src.load_all(), src.module_names()))
         if self._on_add_batch:
             self._on_add_batch(items_and_names)

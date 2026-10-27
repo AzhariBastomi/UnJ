@@ -10,22 +10,22 @@ _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 from app._btn_registry import register
 
 # ------------------------------------------------------------------
-# TM81 — Commissioning
+# CL23 — Commissioning
 # ------------------------------------------------------------------
 register(
-    prefixes      = ["tm81:", "tm81_"],
-    excludes      = ["tm81_ota:", "tm81_ota2:", "tm81_ota_bl:"],
+    prefixes      = ["cl23:", "cl23_"],
+    excludes      = ["cl23_ota:", "cl23_ota2:", "cl23_ota_bl:"],
     label         = "⚙ Commissioning",
     dialog        = "ui.dialogs.JsonFieldSettingsDialog",
     on_save_attr  = "_on_any_dialog_saved",
-    static_kwargs = {"json_path": os.path.join(_ROOT, "commands", "tm81", "config", "commissioning.json")},
+    static_kwargs = {"json_path": os.path.join(_ROOT, "commands", "cl23", "config", "commissioning.json")},
 )
 
 # ------------------------------------------------------------------
-# TM81 — OTA Settings
+# CL23 — OTA Settings
 # ------------------------------------------------------------------
 register(
-    prefixes      = ["tm81_ota:", "tm81_ota2:", "tm81_ota_bl:"],
+    prefixes      = ["cl23_ota:", "cl23_ota2:", "cl23_ota_bl:"],
     label         = "⚙ OTA Settings",
     dialog        = "ui.dialogs.JsonFieldSettingsDialog",
     on_save_attr  = "_on_any_dialog_saved",

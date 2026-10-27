@@ -96,7 +96,7 @@ if __name__ == "__main__":
         proj_name, region_name = None, sys.argv[1]
     else:
         print("Usage: python flash_test.py <region>")
-        print("       python flash_test.py <proj> <region>  (misal: tm81 boot)")
+        print("       python flash_test.py <proj> <region>  (misal: cl23 boot)")
         sys.exit(1)
 
     data = _load_flash_json(proj_name or "")

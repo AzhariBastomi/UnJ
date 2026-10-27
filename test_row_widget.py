@@ -454,7 +454,7 @@ if __name__ == "__main__":
         rows[3].set_running()
         rows[4].set_result(TestResult.NG, error="Timeout: no response")
         rows[5].set_result(TestResult.OK,
-            ok_msg="Serial No  : TM81-00123\nDevice EUI : 00:80:e1:01:01:01:01:69")
+            ok_msg="Serial No  : CL23-00123\nDevice EUI : 00:80:e1:01:01:01:01:69")
 
     root.after(300, _demo)
     root.mainloop()

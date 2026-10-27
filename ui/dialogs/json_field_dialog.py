@@ -595,7 +595,7 @@ class JsonFieldSettingsDialog(TouchPopupMixin, tk.Toplevel):
                         self,
                         "Tidak Didukung",
                         "Timezone ini menggunakan offset setengah jam dan\n"
-                        "belum didukung oleh device TM81.\n\n"
+                        "belum didukung oleh device CL23.\n\n"
                         "Pilih timezone dengan offset jam penuh.")
                 else:
                     prev[0] = idx

@@ -1,5 +1,5 @@
 """
-controllers/keepalive.py — Background keepalive ping untuk TM81.
+controllers/keepalive.py — Background keepalive ping untuk CL23.
 Dikonfigurasi via json/config.json -> keepalive section.
 """
 
@@ -24,13 +24,20 @@ log = logging.getLogger("keepalive")
 #              Ini eliminasi race condition antara ping thread dan OTA thread.
 _PAUSE_EVT = threading.Event()
 _PING_LOCK  = threading.Lock()
+# Hitungan pause: FOTA multi-device memanggil pause/resume dari beberapa thread
+# sekaligus -- ping baru jalan lagi setelah SEMUA thread resume.
+_PAUSE_N    = 0
+_PAUSE_N_LK = threading.Lock()
 
 def pause_global():
     """
     Pause keepalive ping. Menunggu ping yang sedang berjalan selesai
     sebelum return — aman memanggil ini lalu langsung menulis ke serial.
     """
-    _PAUSE_EVT.set()
+    global _PAUSE_N
+    with _PAUSE_N_LK:
+        _PAUSE_N += 1
+        _PAUSE_EVT.set()
     # Tunggu ping yang sedang berjalan (jika ada) selesai melepas lock
     acquired = _PING_LOCK.acquire(timeout=5.0)
     if acquired:
@@ -38,8 +45,12 @@ def pause_global():
     log.debug("[PING] paused — no ping in flight")
 
 def resume_global():
-    """Resume keepalive ping setelah pause."""
-    _PAUSE_EVT.clear()
+    """Resume keepalive ping setelah pause (baru aktif saat semua pause di-resume)."""
+    global _PAUSE_N
+    with _PAUSE_N_LK:
+        _PAUSE_N = max(0, _PAUSE_N - 1)
+        if _PAUSE_N == 0:
+            _PAUSE_EVT.clear()
     log.debug("[PING] resumed")
 
 # Error yang menandakan port serial rusak / perlu reconnect
@@ -52,7 +63,7 @@ _SERIAL_ERR_KEYWORDS = (
 
 class KeepaliveManager:
     """
-    Mengirimkan ping ke TM81 secara periodik agar device tidak masuk sleep mode.
+    Mengirimkan ping ke CL23 secara periodik agar device tidak masuk sleep mode.
     Dikonfigurasi via json/config.json -> keepalive section.
     """
 
@@ -154,9 +165,24 @@ class KeepaliveManager:
         except Exception as e:
             log.debug("[PING] _disconnect error: %s", e)
 
+    def _ping_clones(self, sm, Ping) -> None:
+        """Adapter tambahan FOTA multi-device ("ch340@COMx") ikut di-ping supaya
+        device-nya tidak sleep di antara step. Hasil diabaikan -- reconnect
+        sudah diurus serial_manager."""
+        for conn in sm.clones(self.connection):
+            lg = logging.getLogger(f"serial_comm.{conn}")
+            if not self.log_tx_rx:
+                lg.setLevel(logging.INFO)
+            try:
+                Ping(conn=conn, retries=1).execute()
+            except Exception as e:
+                log.debug("[PING] %s: %s", conn, e)
+            finally:
+                lg.setLevel(logging.NOTSET)
+
     def _run(self):
         import serial_manager as sm
-        from commands.tm81.ping import Ping
+        from commands.cl23.ping import Ping
 
         _state  = "unknown"
         _wait   = self.interval   # mulai dengan interval normal (5s)
@@ -177,6 +203,8 @@ class KeepaliveManager:
                 if _PAUSE_EVT.is_set():  # re-check setelah acquire lock
                     _wait = self.interval
                     continue
+
+                self._ping_clones(sm, Ping)
 
                 try:
                     if not self.log_tx_rx:

@@ -9,7 +9,7 @@ Contoh:
 
     uploader = LocalServerUploader(
         config=LocalServerConfig(base_url="http://localhost:5001"),
-        station="ST-01", device_id="SN-123", project="tm81",
+        station="ST-01", device_id="SN-123", project="cl23",
     )
     sid = uploader.new_session()
     rec = TestResultRecord(

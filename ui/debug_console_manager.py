@@ -27,7 +27,7 @@ _WIN_W, _WIN_H, _COLS = 868, 348, 2
 
 _EXTRA_WINDOWS = {
     "all":          ("Debug — All Logs",    ""),
-    "commands":     ("Debug — TM81 Cmd",    "commands"),
+    "commands":     ("Debug — CL23 Cmd",    "commands"),
     "flash":        ("Debug — Flash",       "flash"),
     "test_loader":  ("Debug — Test Loader", "test_loader"),
 }
@@ -201,7 +201,7 @@ class DebugConsoleManager:
         menu.add_separator()
         extras = [
             ("all",         "All logs",       ""),
-            ("commands",    "TM81 commands",  "commands"),
+            ("commands",    "CL23 commands",  "commands"),
             ("flash",       "Flash / STM32",  "flash"),
             ("test_loader", "Test loader",    "test_loader"),
         ]

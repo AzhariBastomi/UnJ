@@ -1,19 +1,19 @@
 """
 tools/json_to_gherkin.py -- Generate file .feature (Gherkin) dari suite JSON
-mana pun (TM81, BEXA, Flash, dst), supaya urutan step bisa dibaca/diedit
+mana pun (CL23, BEXA, Flash, dst), supaya urutan step bisa dibaca/diedit
 non-programmer tanpa sentuh JSON/Python.
 
 Mendukung dua format suite (sama seperti JsonTestSource.entries() di
 lib/loaders/base.py):
   - "steps" -- ringkas, merujuk step library "_steps.json" di folder yang
-    sama dengan suite JSON-nya (dipakai TM81).
+    sama dengan suite JSON-nya (dipakai CL23).
   - "tests"  -- entry lengkap langsung di file suite-nya sendiri, tanpa
     library terpisah (dipakai BEXA, Flash).
 
 Pemakaian:
-    python tools/json_to_gherkin.py commands/tm81/config/tm81_join.json
+    python tools/json_to_gherkin.py commands/cl23/config/cl23_join.json
     python tools/json_to_gherkin.py commands/bexa/config/bexa_test.json
-    python tools/json_to_gherkin.py commands/flash/config/tm81.json
+    python tools/json_to_gherkin.py commands/flash/config/cl23.json
 
 Menghasilkan:
     <folder JSON>/<stem>.feature          -- daftar step dalam kalimat (field "label", fallback "description")
@@ -115,7 +115,7 @@ def convert(json_path):
 
     # Kalau JSON-nya override "prefix" (beda dari nama file), simpan sebagai
     # comment "# prefix: ..." di .feature -- dipakai lib/loaders/gherkin_lean.py
-    # supaya module name (mis. "tm81:xxx") tetap sama persis walau nanti
+    # supaya module name (mis. "cl23:xxx") tetap sama persis walau nanti
     # JSON-nya dihapus dan suite ini jalan murni dari .feature (mode ringkas).
     prefix_line = ""
     json_prefix = cfg.get("prefix")
@@ -137,7 +137,7 @@ def convert(json_path):
 
     # Ditulis di folder YANG SAMA dengan JSON sumbernya (bukan features/
     # terpusat) -- supaya file .feature & _map_<stem>.json satu suite
-    # ngumpul di folder config device-nya (commands/tm81/config/,
+    # ngumpul di folder config device-nya (commands/cl23/config/,
     # commands/bexa/config/, commands/flash/config/, dst).
     out_dir = os.path.dirname(json_path)
 

@@ -1,12 +1,12 @@
 """
 commands/flash/dev_reset.py — Reset device via ST-Link/STM32_Programmer_CLI
 
-Reset "keras" lewat hardware debugger (bukan command serial TM81/BEXA) —
+Reset "keras" lewat hardware debugger (bukan command serial CL23/BEXA) —
 dipakai mis. buat verifikasi config yang tersimpan di EEPROM/Flash device
 bertahan setelah device benar-benar direset, bukan cuma soft-reboot dari App.
-Tinggal di commands/flash/ (bukan commands/tm81/) karena ini operasi
+Tinggal di commands/flash/ (bukan commands/cl23/) karena ini operasi
 ST-Link/programmer, sama kelompoknya dengan flasher.py & stlink_path.py,
-bukan protokol serial device tertentu — dipakai lintas suite (TM81, dst.)
+bukan protokol serial device tertentu — dipakai lintas suite (CL23, dst.)
 lewat "command_class" di _steps.json.
 
 Deteksi OS (Windows/Linux) & tool (STM32_Programmer_CLI / st-flash) otomatis

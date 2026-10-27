@@ -1,7 +1,7 @@
 """
 loaders/base.py — Base class JsonTestSource (Template Method Pattern).
 
-TM81, BEXA, dan semua source lain berbagi logika: baca JSON, filter entry
+CL23, BEXA, dan semua source lain berbagi logika: baca JSON, filter entry
 disabled, resolve command_class dinamis, derive label & module_names.
 Subclass hanya perlu override make_item(entry).
 
@@ -65,7 +65,7 @@ def read_steps_library(path: str) -> dict:
 
 class JsonTestSource:
     json_path:    str = ""      # path file JSON — di-set di subclass atau __init__
-    prefix:       str = ""      # dipakai di module_names(), mis. "tm81"
+    prefix:       str = ""      # dipakai di module_names(), mis. "cl23"
     entity_label: str = "Test"  # dipakai di pesan error
     steps_json:   str = ""      # path step library; kosong = format "steps" tidak dipakai
 

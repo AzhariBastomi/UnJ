@@ -1,0 +1,20 @@
+{
+  "_dialog": {
+    "title": "OTA Settings",
+    "sections": [
+      {
+        "label": "Firmware",
+        "fields": [
+          {
+            "key": "fw_version",
+            "label": "File",
+            "type": "firmware"
+          }
+        ]
+      }
+    ]
+  },
+  "_doc": "Konfigurasi OTA Flash CL23 v2. Hanya fw_version yang perlu diubah sebelum flash.",
+  "label": "CL23 OTA v2",
+  "fw_version": ""
+}

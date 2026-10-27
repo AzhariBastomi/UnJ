@@ -2,7 +2,7 @@
 lib/validation_rules.py — Strategy objects untuk validasi field sebelum test dijalankan,
                           plus apply_expect_check() untuk validasi response GET command.
 
-Setiap 'rule' di tm81_test.json (mis. {"device_id": 1}, {"dev_addr": "nonzero_hex"})
+Setiap 'rule' di cl23_test.json (mis. {"device_id": 1}, {"dev_addr": "nonzero_hex"})
 diterjemahkan jadi objek ValidationRule lewat build_rule(). test_loader.py cukup
 panggil rule.check(value) — tidak perlu tahu jenis rule-nya sama sekali.
 
@@ -100,7 +100,7 @@ def validation_message(param: str, rule: ValidationRule) -> str:
 
 _COMM_JSON = _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)),
-    "..", "commands", "tm81", "config", "commissioning.json"
+    "..", "commands", "cl23", "config", "commissioning.json"
 )
 
 # Mapping commissioning field → display value (sama dengan yang ada di command class)

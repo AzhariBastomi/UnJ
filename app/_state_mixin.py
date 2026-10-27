@@ -91,5 +91,5 @@ class StateMixin:
         if not self._project:
             self._project = detect_project(self._test_names)
 
-        if self._project == "tm81" or (self._project or "").startswith("tm81_"):
+        if self._project == "cl23" or (self._project or "").startswith("cl23_"):
             self._keepalive.start()

@@ -19,8 +19,8 @@
         "device_name": "USB-SERIAL CH340",
         "baudrate": 9600,
         "timeout": 2.0,
-        "description": "CH340 IrDA adapter (TM81)",
-        "parser": "tm81",
+        "description": "CH340 IrDA adapter (CL23)",
+        "parser": "cl23",
         "crc_type": "crc32mpeg2",
         "crc_bytes": 4,
         "crc_bigend": false
@@ -44,7 +44,7 @@
     "retry_delay_ms": 1000
   },
   "keepalive": {
-    "_doc": "Ping TM81 secara periodik agar device tidak masuk mode sleep",
+    "_doc": "Ping CL23 secara periodik agar device tidak masuk mode sleep",
     "enabled": true,
     "interval_ms": 5000,
     "connection": "ch340",

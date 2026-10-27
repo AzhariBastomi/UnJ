@@ -32,7 +32,7 @@ class TestController:
 
         # Factory/Strategy registry — dipilih berdasar item.type_key, bukan
         # if/elif per TestType. Dipakai hanya untuk item TANPA run_fn (mis.
-        # test bawaan demo); item TM81/BEXA selalu punya run_fn sendiri.
+        # test bawaan demo); item CL23/BEXA selalu punya run_fn sendiri.
         self._runner_registry = {
             "progress": self._run_progress,
             "manual":   self._run_manual,
@@ -67,8 +67,19 @@ class TestController:
     def is_seq_running(self) -> bool:
         return self._seq_running
 
+    @staticmethod
+    def _reset_multi_ota():
+        """FOTA multi-device: scan ulang adapter + device yang gugur ikut lagi."""
+        try:
+            from loaders.cl23 import reset_multi_ota
+            reset_multi_ota()
+        except ImportError:
+            pass
+
     def run_test(self, row, done_callback=None):
         item = row.test_item
+        if not self._seq_running:
+            self._reset_multi_ota()   # Run individual = run baru
         row.set_running()
 
         if item.run_fn is not None:
@@ -173,6 +184,9 @@ class TestController:
         if self._seq_running:
             return
         self._stop_event.clear()
+        # Run baru (bukan resume dari step NG) -> device FOTA yang gugur ikut lagi
+        if not any(r.test_item.is_done() for r in rows):
+            self._reset_multi_ota()
         threading.Thread(
             target=self._seq_worker, args=(rows, done_callback), daemon=True
         ).start()
@@ -182,7 +196,7 @@ class TestController:
         self._seq_running = False
         # Batalkan kalibrasi yang mungkin sedang berjalan di background thread
         try:
-            from commands.tm81.sensor_calibration import cancel_calibration
+            from commands.cl23.sensor_calibration import cancel_calibration
             cancel_calibration()
         except ImportError:
             pass

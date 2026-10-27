@@ -24,10 +24,10 @@ from loaders.voltage import (
     get_voltage_sources,
 )
 
-from loaders.tm81 import (
-    TM81OtaTestSource, TM81GenericTestSource,
-    load_tm81_tests, load_tm81_test, tm81_module_names, tm81_label,
-    get_tm81_extra_sources, reload_tm81_extra_sources,
+from loaders.cl23 import (
+    CL23OtaTestSource, CL23GenericTestSource,
+    load_cl23_tests, load_cl23_test, cl23_module_names, cl23_label,
+    get_cl23_extra_sources, reload_cl23_extra_sources,
 )
 
 from loaders.bexa import (

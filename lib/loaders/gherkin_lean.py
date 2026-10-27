@@ -1,8 +1,8 @@
 """
 loaders/gherkin_lean.py -- Suite "ringkas": SATU file .feature langsung di
-folder config device-nya (commands/tm81/config/, commands/bexa/config/),
+folder config device-nya (commands/cl23/config/, commands/bexa/config/),
 TANPA JSON suite terpisah dan TANPA file map -- taruh di folder config
-device-nya sendiri (commands/tm81/config/, commands/bexa/config/, dst).
+device-nya sendiri (commands/cl23/config/, commands/bexa/config/, dst).
 
 Ini buat kasus paling umum: mau nambah suite baru yang isinya cuma
 kombinasi/urutan step yang SUDAH ADA di step library (_steps.json), dengan
@@ -11,9 +11,9 @@ override yang didukung ditulis langsung di .feature (lihat di bawah).
 Cara pakai -- taruh file <nama>.feature langsung di folder config device
 terkait, tiap baris pakai LABEL atau NAMA step dari _steps.json:
 
-    Feature: TM81 Join 3
+    Feature: CL23 Join 3
 
-      Scenario: TM81 Join 3
+      Scenario: CL23 Join 3
         Given user_reset_config: Reset konfigurasi user ke default
         Then user_get_config
           | Activation | Deactivated |
@@ -33,8 +33,8 @@ Kalau suite JSON dengan nama sama juga ada di folder yang sama, .feature ini
 diabaikan (suite JSON menang -- supaya tidak konflik dengan jalur biasa).
 
 Batas yang BELUM didukung lean (masih butuh suite JSON): "params" custom,
-varian step ("use" + "name" beda), dan suite OTA TM81 (field
-fw_version/_dialog + class TM81OtaTestSource -- lihat gherkin_lean_ota.py).
+varian step ("use" + "name" beda), dan suite OTA CL23 (field
+fw_version/_dialog + class CL23OtaTestSource -- lihat gherkin_lean_ota.py).
 """
 import json
 import logging
@@ -116,7 +116,7 @@ def _read_feature_label(path: str) -> "str | None":
 def _read_feature_prefix(path: str) -> "str | None":
     """Baca comment "# prefix: xxx" di header .feature (kalau ada) -- dipakai
     saat suite JSON sumbernya dulu punya field "prefix" custom (beda dari
-    nama file), mis. tm81_test.json -> "prefix": "tm81". Tanpa ini, module
+    nama file), mis. cl23_test.json -> "prefix": "cl23". Tanpa ini, module
     name (task persistence, dispatch di test_loader.py, project.py) akan
     berubah begitu suite pindah ke mode ringkas (JSON dihapus)."""
     try:
@@ -137,8 +137,8 @@ def _read_feature_prefix(path: str) -> "str | None":
 
 def make_lean_source_class(base_cls, steps_json_path: str, settings_json_path: "str | None" = None):
     """Bikin subclass lean dari base_cls (JsonTestSource apa pun yang punya
-    make_item() siap pakai -- TM81GenericTestSource, BexaTestSource,
-    TM81OtaTestSource, dst). entries() di-resolve dari .feature +
+    make_item() siap pakai -- CL23GenericTestSource, BexaTestSource,
+    CL23OtaTestSource, dst). entries() di-resolve dari .feature +
     steps_json_path, TIDAK dari suite JSON. __init__ dipanggil lewat
     base_cls langsung (bukan super()) supaya cocok baik base_cls minta
     json_path di __init__ atau tidak.
@@ -146,7 +146,7 @@ def make_lean_source_class(base_cls, steps_json_path: str, settings_json_path: "
     settings_json_path (opsional): JSON KECIL yang TIDAK berisi daftar step
     ("steps"/"tests"), cuma field pengaturan lain yang masih dibaca base_cls
     lewat read_json()/self._cfg -- misalnya "fw_version" + "_dialog" di
-    TM81OtaTestSource (dipakai tombol "OTA Settings" GUI, lihat
+    CL23OtaTestSource (dipakai tombol "OTA Settings" GUI, lihat
     ui/dialogs/json_field_dialog.py). Kalau di-isi, read_json() baca file
     itu apa adanya (bukan {}), tapi entries() TETAP dari .feature seperti
     biasa -- jadi daftar/urutan step tetap 100% dari .feature.
@@ -208,7 +208,7 @@ def make_lean_source_class(base_cls, steps_json_path: str, settings_json_path: "
             # "nama_baru". Berguna kalau satu step di library punya beberapa
             # varian (mis. "write_fw_v1"/"write_fw_v2") yang semuanya perlu
             # tampil dengan nama step yang SAMA ("write_fw") supaya kode lain
-            # yang cek nama step persis (mis. TM81OtaTestSource.make_item())
+            # yang cek nama step persis (mis. CL23OtaTestSource.make_item())
             # tetap kena.
             rename_to = None
             if "=>" in step_ref:
@@ -270,13 +270,13 @@ def scan_lean_sources(config_dir: str, base_cls, steps_json_path: str,
       - Ada JSON tapi TIDAK punya "steps"/"tests" (cuma pengaturan lain,
         mis. "fw_version"/"_dialog") -> lean juga, tapi read_json() baca
         JSON kecil itu supaya field pengaturannya (yang dibaca base_cls,
-        mis. TM81OtaTestSource.make_item() lewat self._cfg) tetap jalan.
+        mis. CL23OtaTestSource.make_item() lewat self._cfg) tetap jalan.
         Daftar/urutan step TETAP dari .feature, bukan dari JSON ini.
       - Ada JSON DAN punya "steps"/"tests"     -> itu suite JSON penuh,
         dilewati di sini (ditangani wrap_if_feature_exists / jalur biasa).
 
     ota_only membedakan dua base_cls yang mungkin dipanggil untuk folder
-    config TM81 yang SAMA (TM81GenericTestSource vs TM81OtaTestSource):
+    config CL23 yang SAMA (CL23GenericTestSource vs CL23OtaTestSource):
     JSON pengaturan kecil dengan field "fw_version" di root HANYA diproses
     kalau ota_only=True, JSON pengaturan tanpa "fw_version" (atau tanpa
     JSON sama sekali) HANYA diproses kalau ota_only=False -- jadi satu

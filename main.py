@@ -15,7 +15,7 @@ Architecture
     TestMgmtMixin      — add/clear test items         (app/_test_mgmt_mixin.py)
   ui.TestListPanel     — scrollable list of TestRowWidget
   controllers.TestController   — orchestrates running tests
-  controllers.KeepaliveManager — background TM81 ping
+  controllers.KeepaliveManager — background CL23 ping
 """
 
 import sys, os

@@ -44,7 +44,7 @@ from crccheck.crc import (
 
 # Map nama string (dari config.json) ke class crccheck
 _CRC_MAP = {
-    "crc32mpeg2":     Crc32Mpeg2,       # TM81 IrDA
+    "crc32mpeg2":     Crc32Mpeg2,       # CL23 IrDA
     "kermit":         CrcKermit,        # CRC-16/Kermit
     "crc16":          Crc16,            # CRC-16/IBM
     "crc16ccitt":     Crc16CcittFalse,  # CRC-16/CCITT-FALSE
@@ -175,12 +175,12 @@ class FrameParser(BaseParser):
 
 
 # =============================================================================
-# TM81Parser — protocol TM81 IrDA via CH340
+# CL23Parser — protocol CL23 IrDA via CH340
 # =============================================================================
 
-class TM81Parser(BaseParser):
+class CL23Parser(BaseParser):
     """
-    Protocol TM81 (IrDA via CH340), CRC via crccheck library.
+    Protocol CL23 (IrDA via CH340), CRC via crccheck library.
 
     SEND frame:
         0xFF 0xFF | 0x01 0x0F 0x00 | LEN | 0x02 | CMD_ID | DATA | 0x03 | CRC(crc_bytes LE) | 0x04
@@ -202,7 +202,7 @@ class TM81Parser(BaseParser):
     EOT_IRDA_OFF  = b"\xfe"   # EOT alternatif (balasan IRDA_DISABLE) — lihat SWM Serials.receive()
     HEADER_PREFIX = b"\x01\x0f"
 
-    # Nama command TM81 untuk log TX yang lebih informatif
+    # Nama command CL23 untuk log TX yang lebih informatif
     _CMD_NAMES: "dict[int, str]" = {
         0x00: "PING",              0x01: "IRDA_DISABLE",
         0x02: "SENSOR_GET_CFG",   0x03: "SENSOR_RESET_CFG",
@@ -293,7 +293,7 @@ class TM81Parser(BaseParser):
             hex_str = " ".join(f"{b:02x}" for b in frame[:_MAX_HEX]) + " ..."
         else:
             hex_str = " ".join(f"{b:02x}" for b in frame)
-        self._log.debug("[TM81 TX] cmd=0x%02x (%s) crc=%#010x len=%dB  %s",
+        self._log.debug("[CL23 TX] cmd=0x%02x (%s) crc=%#010x len=%dB  %s",
                         cmd_id, cmd_name, crc_val, len(frame), hex_str)
         return frame
 
@@ -302,13 +302,13 @@ class TM81Parser(BaseParser):
 
         # --- ACK ---
         if raw == self.ACK:
-            self._log.debug("[TM81 RX] ACK (0x11)")
+            self._log.debug("[CL23 RX] ACK (0x11)")
             self._buf.clear()
             return ParseResult(raw=raw, payload=b"", valid=True, error="ACK")
 
         # --- NAK ---
         if raw == self.NAK:
-            self._log.debug("[TM81 RX] NAK (0x0f)")
+            self._log.debug("[CL23 RX] NAK (0x0f)")
             self._buf.clear()
             return ParseResult(raw=raw, payload=b"", valid=False, error="NAK")
 
@@ -366,9 +366,9 @@ class TM81Parser(BaseParser):
         # CRC tidak diverifikasi di RX (referensi tm81-command-tester juga tidak cek CRC RX)
         payload  = frame[4 + header_extra + 1: -(crc_size + 2)]
         hex_str  = " ".join(f"{b:02x}" for b in frame)
-        self._log.debug("[TM81 RX] len=%dB  %s", len(frame), hex_str)
+        self._log.debug("[CL23 RX] len=%dB  %s", len(frame), hex_str)
         if payload:
-            self._log.debug("[TM81 RX] payload=%s", payload.hex(" "))
+            self._log.debug("[CL23 RX] payload=%s", payload.hex(" "))
         self._buf = bytearray(raw[total_len:])
         return ParseResult(raw=frame, payload=payload, valid=True)
 

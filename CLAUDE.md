@@ -49,6 +49,9 @@ Isinya wajib memuat tiga hal:
 3. **Perintah commit** — `git commit -F` dari file message sementara, plus `git tag`
    kalau versi naik.
 
+File dokumentasi yang diperbarui sesuai aturan 5 (`docs/CHANGELOG.md` dan dokumen
+terkait) wajib ikut masuk daftar `git add`.
+
 ### Yang TIDAK boleh ada di .bat
 
 - **`git add -A` atau `git add .`** — dilarang. Di repo ini ada ratusan file yang
@@ -203,10 +206,43 @@ hanya di-update kalau riwayatnya nyambung (saat ini beda, jadi dilewati).
 **Checklist sebelum rilis**
 
 - [ ] Test/CI lulus
-- [ ] `APP_VERSION` sudah dinaikkan, changelog/release notes diperbarui
+- [ ] `APP_VERSION` sudah dinaikkan, `docs/CHANGELOG.md` diperbarui (aturan 5)
 - [ ] Sudah dicoba di jig/staging
 - [ ] Ada rencana rollback (deploy ulang tag sebelumnya)
 - [ ] Tag dibuat dari commit yang benar-benar di-deploy
+
+---
+
+## 5. Dokumentasi wajib diperbarui setiap perubahan
+
+Setiap sesi yang mengedit file **wajib** memperbarui dokumentasi di sesi yang sama,
+supaya semua perubahan bisa dilacak tanpa membuka diff. Tidak perlu tanya dulu.
+
+1. **`docs/CHANGELOG.md` — selalu.** Tambah entri baru di **paling atas**:
+
+   ```markdown
+   ## vX.Y.Z — YYYY-MM-DD
+   - <file/fungsi>: <apa yang berubah dan kenapa>
+   ```
+
+   - Satu baris = satu perubahan nyata, isinya sama dengan `LINE1..LINEn` di
+     `commit_session.bat`.
+   - Versi tidak naik (aturan 1) → tulis di bawah judul `## Belum dirilis`, atau
+     tambahkan ke entri versi yang sedang berjalan kalau tag-nya belum dibuat.
+   - Sertakan juga perubahan tooling/dokumen (CLAUDE.md, `.bat`, docs).
+2. **Dokumen terkait — kalau isinya tersentuh perubahan:**
+
+   | Yang berubah | Dokumen yang diperbarui |
+   |---|---|
+   | Command CL23 baru, payload/panjang respon, ACK/NAK, timeout | `docs/CL23_Command_Reference.docx` |
+   | Alur OTA / bootloader | `docs/CL23_OTA_Setup_Guide.docx` |
+   | Alur join / keepalive | `docs/CL23_Join3_Flow_Keepalive_versi_detail.md` |
+   | Sinkronisasi dengan SWM_Test_Scripts / firmware | laporan `docs/CL23_SWM_Sync_<tanggal>.md` |
+   | Aturan kerja, git, `.bat` | `CLAUDE.md` |
+
+   Edit `.docx` dalam format aslinya (jangan diganti `.md`).
+3. Kalau sesi hanya baca/diskusi tanpa mengedit file, dokumentasi tidak disentuh
+   (sama seperti aturan versi).
 
 ---
 
@@ -220,8 +256,7 @@ hanya di-update kalau riwayatnya nyambung (saat ini beda, jadi dilewati).
   `git diff --stat --ignore-all-space` sebelum menganggap sebuah file benar-benar berubah.
   Solusi permanennya menambahkan `.gitattributes` dengan `* text=auto eol=lf`, tapi itu
   perubahan tersendiri yang harus diminta user dulu.
-- **File sampah di root** (`1.2.0` … `1.8.1`, `57)`, `tm81_reliability`) adalah hasil bug
-  redirect di atas pada `.bat` lama — isinya potongan pesan commit, aman dihapus.
-  Riwayat commit v1.2.0–v1.8.1 ikut terpotong di baris yang memuat `->`.
+- **Pesan commit v1.2.0–v1.8.1 terpotong** di baris yang memuat `->` (bug redirect
+  `.bat` lama, lihat aturan 2). File sampah hasil bug itu sudah dihapus 2026-10-27.
 - **`.git/index.lock`** kadang tertinggal dan bikin git menolak menulis. Setiap `.bat`
   yang dibuat harus menghapusnya lebih dulu (sudah ada di template).
