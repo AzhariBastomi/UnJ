@@ -8,8 +8,9 @@ Flow:
   4. USER_GET_CONFIG    — baca initial_counter (raw) + counter_res
   5. Hitung:
        net_pulse     = fwd_pulse - bwd_pulse
-       init_usage_m3 = initial_counter_raw / (10 × 10^counter_res)
-       last_usage_m3 = init_usage_m3 + net_pulse × 10^counter_res / 1000
+       liter         = liter per pulse (0=1L, 1=10L, 2=100L, 3=0.1L)
+       init_usage_m3 = initial_counter_raw × liter / 1000
+       last_usage_m3 = init_usage_m3 + net_pulse × liter / 1000
 
 Contoh counter_res=1 (10L/pulse):
   init_counter_raw=584 → 584/100 = 5.84 m3
@@ -25,17 +26,19 @@ _log = logging.getLogger(__name__)
 try:
     from commands.tm81.base import TM81Command, CmdId
     from commands.tm81.sensor_get_data import SensorGetData
+    from commands.tm81.user_get_config import UserGetConfig
 except ImportError:
     import sys as _sys, os as _os
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "lib"))
     from commands.tm81.base import TM81Command, CmdId
     from commands.tm81.sensor_get_data import SensorGetData
+    from commands.tm81.user_get_config import UserGetConfig
 
 
 class UserLastUsage(TM81Command):
 
-    COUNTER_RES = {0: "1L", 1: "10L", 2: "100L"}
+    COUNTER_RES = UserGetConfig.COUNTER_RES
 
     def execute(self) -> str:
         # ── 1. Trigger sensor cycle ────────────────────────────────────────
@@ -73,11 +76,10 @@ class UserLastUsage(TM81Command):
         last_counter_raw = int.from_bytes(d[5:9], "little")   # last usage dari device
 
         # ── 5. Hitung last usage ───────────────────────────────────────────
-        #   Resolusi: 10^counter_res liter per pulse
-        #   m3 per pulse = 10^counter_res / 1000
-        res_L             = 10 ** counter_res
-        init_usage_m3     = init_counter_raw / (10 * 10 ** counter_res)
-        last_device_m3    = last_counter_raw / (10 * 10 ** counter_res)  # dari device
+        #   m3 per pulse = liter_per_pulse / 1000 (lihat UserGetConfig.to_m3)
+        res_L             = UserGetConfig.COUNTER_RES_LITERS.get(counter_res, 10)
+        init_usage_m3     = UserGetConfig.to_m3(init_counter_raw, counter_res)
+        last_device_m3    = UserGetConfig.to_m3(last_counter_raw, counter_res)  # dari device
         net_volume_m3     = net_pulse * res_L / 1000
         last_computed_m3  = init_usage_m3 + net_volume_m3                # dari perhitungan
 

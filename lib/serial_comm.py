@@ -222,9 +222,15 @@ class TM81Parser(BaseParser):
         0x1E: "GET_CHIP_ID",      0x1F: "CC_GET_TEMP",
         0x20: "CC_RESET_ACR",     0x21: "CC_GET_ACR",
         0x22: "SOFT_RESET",       0x23: "GET_LAST_SUBMIT",
+        0x24: "RESET_BATT_CFG",   0x25: "SET_LORA_ADR",
+        0x26: "FORCE_JOIN_LORA",  0x27: "GET_PROFILING",
         100:  "BL_SET_RDY",       101:  "BL_FW_DATA",
-        102:  "BL_GOTO_APP",      106:  "BL_GET_OTA_PROGRESS",
+        102:  "BL_GOTO_APP",      103:  "BL_GO_TO_BL",
+        106:  "BL_GET_OTA_PROGRESS",
         107:  "BL_OTA_CLEAR",     108:  "BL_GET_SESSION",
+        109:  "USR_FACTORY_RESET", 110: "EEPROM_PAGE_READ",
+        112:  "SET_CFLIST",       113:  "GET_CFLIST",
+        116:  "SET_BATTERY_USAGE", 117: "SET_IRDA_ALWAYS_ON",
     }
 
     def __init__(self, crc_type: str = "crc32mpeg2",

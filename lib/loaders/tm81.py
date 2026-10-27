@@ -177,17 +177,16 @@ def _user_get_config_popup_extra(popup, detail_text: str, scale: float,
             k, _, v = line.partition(":")
             device[k.strip()] = v.strip()
 
-    COUNTER_RES = {0: "1L",   1: "10L",  2: "100L"}
-    SUBMIT_RATE = {0: "15min", 1: "30min", 2: "1h", 3: "3h", 4: "12h",
-                   5: "1day", 6: "3day", 7: "7day"}
-    MSG_TYPE    = {0: "Unconfirmed", 1: "Confirmed"}
+    from commands.tm81.user_get_config import UserGetConfig as _UGC
+    COUNTER_RES = _UGC.COUNTER_RES
+    SUBMIT_RATE = _UGC.SUBMIT_RATE
+    MSG_TYPE    = _UGC.MSG_TYPE
 
     counter_res_val = comm.get("counter_res", 1)
-    res_exp         = counter_res_val if counter_res_val in (0, 1, 2) else 1
 
     def _init_m3():
         raw = comm.get("initial_counter", 0)
-        return f"{raw / (10 * 10**res_exp):.2f} m3"
+        return f"{_UGC.to_m3(raw, counter_res_val):.2f} m3"
 
     def _tz():
         t = comm.get("timezone", 7)
@@ -199,6 +198,7 @@ def _user_get_config_popup_extra(popup, detail_text: str, scale: float,
         "Timezone":    _tz(),
         "Msg type":    MSG_TYPE.get(comm.get("msg_type", 1), str(comm.get("msg_type", 1))),
         "Init usage":  _init_m3(),
+        "Rollover":    str(comm.get("rollover_register", 4)),
     }
 
     fs = lambda k: max(7, int(BASE_FONTS[k] * scale))
@@ -326,7 +326,7 @@ def _last_usage_popup_extra(popup, detail_text: str, scale: float,
         if "Counter res" in line:
             raw = line.split(":")[-1].strip()
             try:
-                counter_res_l = int(raw.replace("L", "").strip())
+                counter_res_l = float(raw.replace("L", "").strip())
             except ValueError:
                 pass
         elif "Last usage (device)" in line:
@@ -359,7 +359,7 @@ def _last_usage_popup_extra(popup, detail_text: str, scale: float,
     inp = tk.Frame(cmp, bg=bg)
     inp.pack(fill="x", pady=(0, 6))
 
-    tk.Label(inp, text=f"Baca meteran (\u00d7{counter_res_l}L) :",
+    tk.Label(inp, text=f"Baca meteran (\u00d7{counter_res_l:g}L) :",
              bg=bg, fg=C["sub"],
              font=("TkDefaultFont", fs("small")),
              anchor="w").pack(side="left")

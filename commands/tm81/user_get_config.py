@@ -14,6 +14,12 @@ dibedakan dari panjang payload: len >= 15 -> alarm u16 (o = 12), selain itu
   [o+0]    Submit rate
   [o+1]    Timezone (signed)
   [o+2]    Preferred message type
+  [o+3]    Rollover register (4..8)  — hanya kalau payload >= 16 byte
+
+Counter -> m3: raw x liter_per_pulse / 1000 (1L -> /1000, 10L -> /100,
+100L -> /10, 0.1L -> /10000), sama dengan user_get_counter_divisor() SWM.
+Dulu rumusnya raw / (10 x 10^res) — benar hanya untuk 10L, salah 100x untuk
+1L dan 100L.
 
 Referensi: SWM_Test_Scripts/Src/UserGetConfig.py
            SWM_Test_Scripts/Lib/Env.py (TSM_SCP_RESP_LEN_USR_CFG = 15,
@@ -38,8 +44,11 @@ except ImportError:
 class UserGetConfig(TM81Command):
 
     SUBMIT_RATE = {0:"15min",1:"30min",2:"1h",3:"3h",4:"12h",5:"1day",6:"3day",7:"7day"}
-    COUNTER_RES = {0:"1L", 1:"10L", 2:"100L"}
-    MSG_TYPE    = {0:"Unconfirmed", 1:"Confirmed"}
+    COUNTER_RES = {0:"1L", 1:"10L", 2:"100L", 3:"0.1L"}
+    # Liter per pulse — sumber tunggal konversi counter -> m3 (dipakai juga
+    # user_last_usage.py dan lib/loaders/tm81.py).
+    COUNTER_RES_LITERS = {0: 1, 1: 10, 2: 100, 3: 0.1}
+    MSG_TYPE    = {0:"Unconfirmed", 1:"Confirmed", 2:"Half confirmed"}
     ACTIVATION  = {0:"Deactivated", 1:"Activated"}
 
     def execute(self) -> str:
@@ -54,8 +63,9 @@ class UserGetConfig(TM81Command):
         alarm, o = self._layout(d)
 
         counter_res   = d[9]
-        init_counter  = int.from_bytes(d[1:5], "little") / (10 * 10**counter_res)
-        last_counter  = int.from_bytes(d[5:9], "little") / (10 * 10**counter_res)
+        init_counter  = self.to_m3(int.from_bytes(d[1:5], "little"), counter_res)
+        last_counter  = self.to_m3(int.from_bytes(d[5:9], "little"), counter_res)
+        rollover      = d[o + 3] if len(d) > o + 3 else None
         tz_val        = int.from_bytes(bytes([d[o + 1]]), signed=True)
 
         act  = self.ACTIVATION.get(d[0], d[0])
@@ -83,8 +93,14 @@ class UserGetConfig(TM81Command):
             f"Submit rate: {rate}\n"
             f"Timezone: {tz}\n"
             f"Msg type: {msg}"
+            + (f"\nRollover: {rollover}" if rollover is not None else "")
         )
         return f"OK:{lines}"
+
+    @classmethod
+    def to_m3(cls, raw: int, counter_res: int) -> float:
+        """Counter mentah -> m3. Resolusi tak dikenal dianggap 10L (default)."""
+        return raw * cls.COUNTER_RES_LITERS.get(counter_res, 10) / 1000
 
     @staticmethod
     def _layout(d) -> tuple:
@@ -100,7 +116,7 @@ class UserGetConfig(TM81Command):
     _ALARM_BITS = [
         "Sensor removed",
         "Sensor metal interference",
-        "Sensor low voltage",
+        "Sensor calibration failed",
         "Sensor low intensity",
         "WDT",
         "Brown out",
@@ -127,6 +143,11 @@ if __name__ == "__main__":
     assert UserGetConfig._parse_alarm(0) == "None"
     assert UserGetConfig._parse_alarm(1 << 4) == "WDT"
     assert UserGetConfig._parse_alarm(1 | (1 << 11)) == "Sensor removed, Battery removed"
+    # divisor sama dengan SWM: 1L /1000, 10L /100, 100L /10, 0.1L /10000
+    assert UserGetConfig.to_m3(12190, 0) == 12.19
+    assert UserGetConfig.to_m3(12190, 1) == 121.9
+    assert UserGetConfig.to_m3(12190, 2) == 1219.0
+    assert abs(UserGetConfig.to_m3(12190, 3) - 1.219) < 1e-9
 
     import sys as _sys, os as _os
     _sys.path.insert(0, _os.path.join(_os.path.dirname(__file__), "..", "..", "lib"))

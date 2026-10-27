@@ -6,7 +6,7 @@ Aturan wajib yang harus diikuti Claude di setiap sesi pada repo ini.
 
 ## 1. Versioning
 
-Sumber tunggal versi: **`app/_constants.py` → `APP_VERSION`** (saat ini `1.1.0`).
+Sumber tunggal versi: **`app/_constants.py` → `APP_VERSION`** (lihat nilainya langsung di file itu).
 Format: `MAJOR.MINOR.PATCH`.
 
 Di akhir sesi, nilai sendiri perubahan yang dibuat dan **naikkan versinya kalau memenuhi
@@ -54,13 +54,19 @@ Isinya wajib memuat tiga hal:
 - **`git add -A` atau `git add .`** — dilarang. Di repo ini ada ratusan file yang
   terlihat *modified* padahal cuma beda line-ending (CRLF vs LF); `add -A` akan
   menyeret semuanya ke dalam commit. Selalu `git add` per file secara eksplisit.
-- **`git push`** — push tidak masuk script. Lihat aturan 3. Satu-satunya pengecualian:
-  `release_main.bat` (khusus rilis, dijalankan user, ada konfirmasi `y`).
+- **`echo %LINE1%`** — dilarang. Isi baris yang memuat `>` / `<` / `|` / `&` (mis.
+  `1.8.0 -> 1.8.1`) dibaca cmd sebagai redirect: pesan commit terpotong di situ dan
+  muncul file sampah bernama `1.8.1` di root repo. Selalu pakai `echo !LINE1!` dengan
+  `setlocal EnableDelayedExpansion` (sudah ada di template). Konsekuensinya karakter
+  `!` tidak boleh dipakai di TITLE/LINE.
+- **`git push`** — push tidak masuk script. Lihat aturan 3. Pengecualian hanya `release_main.bat` dan
+  `push_all.bat` (dijalankan user, ada konfirmasi `y`, tanpa `--force`).
 
 ### Template
 
 ```bat
 @echo off
+setlocal EnableDelayedExpansion
 cd /d %~dp0
 
 :: ============================================================
@@ -92,13 +98,13 @@ git add "<path/file/ketiga>"
 
 :: ---------- Commit ----------
 set MSG=%TEMP%\unj_commit_msg.txt
-> "%MSG%" echo %TITLE%
+> "%MSG%" echo !TITLE!
 >> "%MSG%" echo.
->> "%MSG%" echo %LINE1%
->> "%MSG%" echo %LINE2%
->> "%MSG%" echo %LINE3%
->> "%MSG%" echo %LINE4%
->> "%MSG%" echo %LINE5%
+>> "%MSG%" echo !LINE1!
+>> "%MSG%" echo !LINE2!
+>> "%MSG%" echo !LINE3!
+>> "%MSG%" echo !LINE4!
+>> "%MSG%" echo !LINE5!
 
 echo === Yang akan di-commit ===
 git diff --cached --name-only
@@ -184,6 +190,10 @@ Syarat: sedang di `development` dan tag versi sudah ada (dari `commit_session.ba
 Kalau `main` punya commit yang tidak ada di `development`, script me-merge `origin/main` ke
 `development` dulu (batal otomatis kalau konflik).
 
+**Dua remote:** `origin` = GitHub pribadi, `gitlab` = GitLab kantor. `push_all.bat` mengirim
+branch aktif + tag ke keduanya. `release_main.bat` juga push ke `gitlab`, tapi `main` GitLab
+hanya di-update kalau riwayatnya nyambung (saat ini beda, jadi dilewati).
+
 (Kalau suatu saat kerja tim: pakai PR `development` → `main` dengan *merge commit*.)
 
 **Hotfix:** perbaiki di `development` (PATCH baru) → `release_main.bat`. Bila kerja tim: branch
@@ -210,5 +220,8 @@ Kalau `main` punya commit yang tidak ada di `development`, script me-merge `orig
   `git diff --stat --ignore-all-space` sebelum menganggap sebuah file benar-benar berubah.
   Solusi permanennya menambahkan `.gitattributes` dengan `* text=auto eol=lf`, tapi itu
   perubahan tersendiri yang harus diminta user dulu.
+- **File sampah di root** (`1.2.0` … `1.8.1`, `57)`, `tm81_reliability`) adalah hasil bug
+  redirect di atas pada `.bat` lama — isinya potongan pesan commit, aman dihapus.
+  Riwayat commit v1.2.0–v1.8.1 ikut terpotong di baris yang memuat `->`.
 - **`.git/index.lock`** kadang tertinggal dan bikin git menolak menulis. Setiap `.bat`
   yang dibuat harus menghapusnya lebih dulu (sudah ada di template).

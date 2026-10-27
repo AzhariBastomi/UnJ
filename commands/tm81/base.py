@@ -64,6 +64,7 @@ class CmdId:
     RESET_BATTERY_CONFIG    = 0x24
     SET_LORA_ADR            = 0x25
     FORCE_JOIN_LORA         = 0x26
+    GET_PROFILING           = 0x27
     BL_SET_RDY              = 100
     BL_FW_DATA              = 101
     BL_GOTO_APP             = 102
@@ -75,6 +76,8 @@ class CmdId:
     EEPROM_PAGE_READ        = 110
     SET_CFLIST              = 112
     GET_CFLIST              = 113
+    SET_BATTERY_USAGE       = 116
+    SET_IRDA_ALWAYS_ON      = 117
 
 
 class TM81Command:

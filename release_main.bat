@@ -14,7 +14,9 @@ cd /d %~dp0
 ::    - kalau main punya commit yang tidak ada di development, script
 ::      me-merge origin/main ke development dulu (batal otomatis bila konflik)
 ::
-::  Script ini PUSH (setelah konfirmasi y). Dijalankan oleh user,
+::  Push ke GitHub (origin) lalu GitLab (gitlab), setelah konfirmasi y.
+::  main GitLab hanya di-update kalau riwayatnya nyambung.
+::  Script ini PUSH. Dijalankan oleh user,
 ::  tidak pernah oleh Claude.
 :: ============================================================
 
@@ -60,6 +62,7 @@ if defined SYNC echo    git merge origin/main   (main punya commit baru, disinkr
 echo    git push origin development
 echo    git push origin development:main
 echo    git push origin %TAG%
+echo    lalu ke GitLab: push development + tag (main GitLab dilewati bila riwayatnya beda)
 echo.
 set /p OK=Lanjut rilis %TAG% ke main? [y/N]: 
 if /i not "%OK%"=="y" ( echo Dibatalkan. & goto :end )
@@ -78,7 +81,22 @@ git push origin development:main || goto :fail
 git push origin %TAG% || goto :fail
 
 echo.
-echo === Rilis %TAG% selesai: main = development ===
+echo --- GitLab ---
+git fetch gitlab
+if errorlevel 1 ( echo GitLab tidak bisa diakses, dilewati. & goto :done )
+git push gitlab development || goto :fail
+:: ponytail: kalau gitlab/main tidak ada sama sekali, dianggap beda riwayat dan dilewati
+git merge-base --is-ancestor gitlab/main HEAD
+if errorlevel 1 (
+    echo SKIP: gitlab/main riwayatnya beda dari development, main GitLab tidak diubah.
+) else (
+    git push gitlab development:main || goto :fail
+)
+git push gitlab %TAG% || goto :fail
+
+:done
+echo.
+echo === Rilis %TAG% selesai: GitHub main = development ===
 goto :end
 
 :fail

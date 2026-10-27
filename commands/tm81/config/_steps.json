@@ -295,6 +295,31 @@
       "label": "Set User Config",
       "command_class": "commands.tm81.user_set_config.UserSetConfig"
     },
+    "user_set_battery_usage": {
+      "label": "Set Battery Usage",
+      "command_class": "commands.tm81.user_set_battery_usage.UserSetBatteryUsage",
+      "params": {
+        "usage_mah": 0
+      }
+    },
+    "set_irda_always_on": {
+      "label": "IrDA Always On",
+      "command_class": "commands.tm81.set_irda_always_on.SetIrdaAlwaysOn",
+      "params": {
+        "enable": 1
+      }
+    },
+    "set_irda_always_off": {
+      "label": "IrDA Always Off",
+      "command_class": "commands.tm81.set_irda_always_on.SetIrdaAlwaysOn",
+      "params": {
+        "enable": 0
+      }
+    },
+    "profiling_get_data": {
+      "label": "Get Profiling",
+      "command_class": "commands.tm81.profiling_get_data.ProfilingGetData"
+    },
     "user_synch_config": {
       "label": "Sync User Config",
       "command_class": "commands.tm81.user_synch_config.UserSynchConfig"
@@ -320,4 +345,4 @@
       "no_retry": true
     }
   }
-}
+}

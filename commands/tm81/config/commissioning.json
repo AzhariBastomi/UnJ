@@ -115,7 +115,8 @@
                 "options": [
                   "1 L",
                   "10 L",
-                  "100 L"
+                  "100 L",
+                  "0.1 L"
                 ]
               },
               {
@@ -139,7 +140,8 @@
                 "type": "select",
                 "options": [
                   "Unconfirmed",
-                  "Confirmed"
+                  "Confirmed",
+                  "Half confirmed"
                 ]
               },
               {
@@ -150,6 +152,11 @@
               {
                 "key": "user_set_config.initial_counter",
                 "label": "Initial Counter",
+                "type": "number"
+              },
+              {
+                "key": "user_set_config.rollover_register",
+                "label": "Rollover Register (4-8)",
                 "type": "number"
               }
             ]
@@ -205,13 +212,14 @@
     "data_rate": 1
   },
   "user_set_config": {
-    "_doc": "counter_res/submit_id/timezone/msg_type",
+    "_doc": "counter_res(0=1L,1=10L,2=100L,3=0.1L)/submit_id/timezone/msg_type(0=Unconf,1=Conf,2=Half)/rollover_register(4..8)",
     "activation": 1,
     "initial_counter": 9990,
     "counter_res": 1,
     "alarm": 0,
     "submit_id": 2,
     "timezone": 7,
-    "msg_type": 1
+    "msg_type": 1,
+    "rollover_register": 4
   }
-}
+}

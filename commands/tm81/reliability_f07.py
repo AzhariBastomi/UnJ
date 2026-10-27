@@ -47,10 +47,10 @@ _SUBMIT_ID_1DAY = 5
 class ReliabilityF07(TM81Command):
 
     def _set_daily_config(self) -> bool:
-        # activation=1, counter=0(4B), counter_res=1, alarm=0, submit_id=5(1day),
-        # timezone=7, msg_type=1  — sama urutan dgn user_set_config.py
-        data = (bytes([1]) + (0).to_bytes(4, "little") + bytes([1, 0, _SUBMIT_ID_1DAY])
-                + (7).to_bytes(1, "little", signed=True) + bytes([1]))
+        # Payload dari UserSetConfig.build_payload (12 byte: alarm u16 + rollover);
+        # frame 10 byte lama di-NAK firmware sekarang.
+        from commands.tm81.user_set_config import UserSetConfig
+        data = UserSetConfig.build_payload(submit_id=_SUBMIT_ID_1DAY)
         r = self.xfer(CmdId.USR_SET_CFG, data, retries=3)
         return r.valid or r.error == "ACK"
 

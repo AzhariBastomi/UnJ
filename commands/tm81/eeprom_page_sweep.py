@@ -52,6 +52,12 @@ PRESERVED_PAGES = {56, 58, 59}
 # Referensi: SWM_Test_Scripts/docs/factory_outgoing_reset.feature:133-141,268
 PAGE56_RECORD_OFFSET = 4
 
+# Page key (54 AppKey, 55 NwkKey): cmd 110 hanya membalas kalau page kosong
+# (seragam 0x00/0xFF); record key terisi di-NAK. NAK di sini = "protected",
+# asal page kontrol 57 terbaca — kalau tidak, itu memang gangguan bus I2C.
+PROTECTED_PAGES = {54, 55}
+CONTROL_PAGE = 57
+
 
 def _fmt(data: bytes) -> str:
     return " ".join(f"{b:02x}" for b in data)
@@ -81,7 +87,7 @@ class EepromPageSweep(TM81Command):
             return f"NG:page id harus di [0, {EEPROM_TOTAL_PAGES - 1}]"
         data = self.read_page(page_id)
         if data is None:
-            return f"NG:page {page_id} READ-FAIL (NAK/timeout)"
+            return f"NG:page {page_id} {self._read_fail_note(page_id)}"
         return f"OK:page {page_id}: {_fmt(data)}"
 
     def _sweep(self, start: int, end: int, expect_wipe: bool) -> str:
@@ -91,7 +97,7 @@ class EepromPageSweep(TM81Command):
         for page_id in range(start, end + 1):
             data = self.read_page(page_id)
             if data is None:
-                lines.append(f"page {page_id:3d}: READ-FAIL (NAK/timeout)")
+                lines.append(f"page {page_id:3d}: {self._read_fail_note(page_id)}")
                 if expect_wipe and page_id in (WIPE_EXPECT_ZERO_PAGES | PRESERVED_PAGES):
                     wipe_failed = True
                 continue
@@ -129,6 +135,11 @@ class EepromPageSweep(TM81Command):
             return f"OK:EEPROM wipe state sesuai factory-outgoing reset\n{detail}"
 
         return f"OK:sweep {start}..{end} selesai\n{detail}"
+
+    def _read_fail_note(self, page_id: int) -> str:
+        if page_id in PROTECTED_PAGES and self.read_page(CONTROL_PAGE) is not None:
+            return "protected (key terisi) -> NAK"
+        return "READ-FAIL (NAK/timeout)"
 
 # ── Standalone test ──────────────────────────────────────────────────────────
 if __name__ == "__main__":

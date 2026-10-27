@@ -13,7 +13,9 @@ Yang dihapus/direset:
     default kompilasi
   - page 56 [0:4] (field energy milik App) DI-NOL-KAN — lihat catatan di bawah
   - Properti LoRaWAN (key, join eui, class, mode) kembali ke default per-device
-  - Boot reason -> FIRST_BOOT, config sensor & user kembali ke default
+  - Boot reason -> NORMAL (BUKAN FIRST_BOOT: jalur itu menjalankan
+    backup_clear_all() penuh di boot berikutnya dan ikut menghapus page 56),
+    config sensor & user kembali ke default
 
 Yang TIDAK disentuh:
   - page 56 [4:16] (record sesi Bootloader — lihat bl_get_session.py).
@@ -63,7 +65,10 @@ class FactoryOutgoingReset(TM81Command):
 
     RETRIES = 1   # destruktif + soft reset; jangan dikirim ulang
 
-    TIMEOUT = 3.0
+    # Wipe puluhan page EEPROM sebelum balas — SWM menunggu 30 s. Dengan 3 s
+    # balasan sering datang telat: reset SUDAH terjadi tapi step tercatat NG
+    # Timeout (dan RETRIES=1 mencegah kirim ulang).
+    TIMEOUT = 30.0
 
     def __init__(self, conn=None, timeout=None, params=None):
         super().__init__(conn, timeout)
