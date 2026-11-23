@@ -33,6 +33,17 @@ register(
 )
 
 # ------------------------------------------------------------------
+# 1SJ — OTA Settings (suite 1sj_ota; suite 1sj_* lain tanpa tombol)
+# ------------------------------------------------------------------
+register(
+    prefixes      = ["1sj_ota:"],
+    label         = "⚙ 1SJ OTA Settings",
+    dialog        = "ui.dialogs.JsonFieldSettingsDialog",
+    on_save_attr  = "_on_any_dialog_saved",
+    static_kwargs = {"json_path": os.path.join(_ROOT, "commands", "1sj", "config", "1sj_ota.json")},
+)
+
+# ------------------------------------------------------------------
 # Flash
 # ------------------------------------------------------------------
 register(

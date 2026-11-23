@@ -1,0 +1,20 @@
+{
+  "_dialog": {
+    "title": "1SJ OTA Settings",
+    "sections": [
+      {
+        "label": "Firmware",
+        "fields": [
+          {
+            "key": "fw_version",
+            "label": "File (L4MPUv*.bin)",
+            "type": "firmware"
+          }
+        ]
+      }
+    ]
+  },
+  "_doc": "OTA app 1SJ via bootloader. fw_version = path image BERHEADER 0x200 (L4MPUv*.bin), bukan body saja. Unit harus di bootloader.",
+  "label": "1SJ OTA",
+  "fw_version": ""
+}

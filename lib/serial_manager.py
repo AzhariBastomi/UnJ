@@ -158,7 +158,10 @@ def _resolve_port(name: str) -> Optional[str]:
     kw    = d.get("device_name", "")
 
     if kw:
-        found = _scan_port_by_name(kw)
+        # Port tetap (port_windows/port_linux) milik koneksi LAIN tidak ikut dicomot scan nama:
+        # "USB Serial" (uart) cocok dengan hampir semua adapter, mis. adapter dengan port tetap.
+        reserved = {(_direct_port(n) or "").upper() for n in _CONN_DEFS if n != name}
+        found = next((p for p in _scan_ports_by_name(kw) if p.upper() not in reserved), None)
         if found:
             if fixed and found != fixed:
                 _log.info("[serial_manager] %s: %r ditemukan di %s (config: %s)",
@@ -260,6 +263,11 @@ def connect(conn: str = None, parser=None) -> bool:
     comm = SerialComm(cfg, prs, conn_name=name)
     # Port langsung (bluetooth): scan by device_name dulu, fallback ke config
     direct = _resolve_port(name)
+    if direct is None and _CONN_DEFS.get(name, {}).get("device_name"):
+        # scan sudah mencari (dan menyingkirkan port milik koneksi lain); jangan biarkan
+        # SerialComm.find_port() mencocokkan ulang deskripsi dan mencomot port itu juga.
+        _log.warning("[serial_manager] %s: port untuk %r tidak ditemukan", name, _CONN_DEFS[name]["device_name"])
+        return False
     ok   = comm.connect(port=direct)  # port=None -> auto-find via device_name
     if ok:
         _conns[name] = comm

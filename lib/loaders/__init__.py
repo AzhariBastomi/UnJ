@@ -30,6 +30,8 @@ from loaders.cl23 import (
     get_cl23_extra_sources, reload_cl23_extra_sources,
 )
 
+from loaders.sj1 import get_sj1_sources, load_sj1_test
+
 from loaders.bexa import (
     BexaTestSource, load_bexa_tests, load_bexa_test,
     bexa_module_names, bexa_label,

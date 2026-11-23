@@ -52,6 +52,25 @@ Isinya wajib memuat tiga hal:
 File dokumentasi yang diperbarui sesuai aturan 5 (`docs/CHANGELOG.md` dan dokumen
 terkait) wajib ikut masuk daftar `git add`.
 
+### Nama branch (disesuaikan jenis perubahan)
+
+Claude menentukan nama branch dari jenis perubahan sesi, menulisnya di variabel `BRANCH` pada
+`.bat`, dan script (dijalankan user) yang membuatnya dengan `git checkout -b` dari branch aktif.
+Claude sendiri tidak pernah menjalankan `git checkout`/`git branch` (aturan 3).
+
+| Jenis (prefix TITLE) | Branch |
+|---|---|
+| `feat:` | `feature/<slug-singkat>` |
+| `fix:` | `fix/<slug-singkat>` |
+| `refactor:` / `chore:` | `chore/<slug-singkat>` |
+| `docs:` | `docs/<slug-singkat>` |
+| darurat di production (hanya kalau user bilang) | `hotfix/<slug-singkat>` |
+
+- `<slug-singkat>` huruf kecil, pisah `-`, mis. `1sj-lcu`, `cl23-silent-mode`.
+- Branch aktif sudah `feature/`/`fix/`/dst yang sama tujuannya: pakai itu, isi `BRANCH` sama
+  dengan nama aktif (script tidak membuat ulang). Kalau user minta tetap di `development`: kosongkan `BRANCH`.
+- Setelah commit: merge ke `development` (`--no-ff`) lalu `release_main.bat` (butuh di `development`).
+
 ### Yang TIDAK boleh ada di .bat
 
 - **`git add -A` atau `git add .`** — dilarang. Di repo ini ada ratusan file yang
@@ -75,7 +94,7 @@ cd /d %~dp0
 :: ============================================================
 ::  Dibuat otomatis oleh Claude - sesi <YYYY-MM-DD HH:MM>
 ::  Versi: 1.1.0 -> 1.2.0  (MINOR: <alasan singkat>)
-::  Branch: development
+::  Branch: <feature/...>  (dibuat script dari branch aktif; kosong = branch aktif)
 ::
 ::  Script ini HANYA commit. Push dilakukan manual oleh user.
 ::  Periksa isinya dulu, lalu jalankan (double-click).
@@ -92,8 +111,16 @@ set "LINE5=- "
 :: Kosongkan TAG kalau versi tidak naik
 set "TAG=v1.2.0"
 
+:: Branch sesuai jenis perubahan (lihat "Nama branch"). Kosongkan = commit di branch aktif
+set "BRANCH=feature/<slug>"
+
 :: ---------- File yang diedit sesi ini ----------
 if exist .git\index.lock del /f .git\index.lock
+
+if not "%BRANCH%"=="" (
+    for /f "delims=" %%b in ('git branch --show-current') do set "CUR=%%b"
+    if not "!CUR!"=="%BRANCH%" git checkout -b %BRANCH%
+)
 
 git add "app/_constants.py"
 git add "<path/file/kedua>"
@@ -126,7 +153,7 @@ echo === Selesai (belum di-push) ===
 git log --oneline -3
 echo.
 echo Untuk push, jalankan manual:
-echo    git push origin development
+echo    git push origin %BRANCH%
 if not "%TAG%"=="" echo    git push origin %TAG%
 echo.
 pause
@@ -238,6 +265,7 @@ supaya semua perubahan bisa dilacak tanpa membuka diff. Tidak perlu tanya dulu.
    | Alur OTA / bootloader | `docs/CL23_OTA_Setup_Guide.docx` |
    | Alur join / keepalive | `docs/CL23_Join3_Flow_Keepalive_versi_detail.md` |
    | Sinkronisasi dengan SWM_Test_Scripts / firmware | laporan `docs/CL23_SWM_Sync_<tanggal>.md` |
+| Command / jalur / suite 1SJ (`commands/1sj/`) | `docs/1SJ_Integration.md` |
    | Aturan kerja, git, `.bat` | `CLAUDE.md` |
 
    Edit `.docx` dalam format aslinya (jangan diganti `.md`).
@@ -260,3 +288,8 @@ supaya semua perubahan bisa dilacak tanpa membuka diff. Tidak perlu tanya dulu.
   `.bat` lama, lihat aturan 2). File sampah hasil bug itu sudah dihapus 2026-10-27.
 - **`.git/index.lock`** kadang tertinggal dan bikin git menolak menulis. Setiap `.bat`
   yang dibuat harus menghapusnya lebih dulu (sudah ada di template).
+- **Sinkron SWM_Test_Scripts terakhir: 11 November 2026** (sebelumnya 26 Oktober 2026),
+  lihat `docs/CL23_SWM_Sync_2026-11-11.md`. Cek ulang berkala: bandingkan command/payload
+  di `commands/cl23/` dengan `SWM_Test_Scripts` (file berubah + versi `Assets/App`,
+  `Assets/Bootloader`), tambahkan fitur/perbaikan baru, lalu tulis laporan
+  `docs/CL23_SWM_Sync_<tanggal>.md` baru (aturan 5) — jangan menimpa yang lama.

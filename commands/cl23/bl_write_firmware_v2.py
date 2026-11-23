@@ -8,6 +8,13 @@ Sama dengan bl_write_firmware.py tapi tambah resume support:
 
 BL_GOTO_APP tidak dikirim dari sini — dihandle oleh step bl_goto_app tersendiri di flow OTA2.
 progress_cb(float 0-100) dipanggil setiap chunk selesai dikirim.
+
+Silent mode (baterai <~3V, app v1.38.0 / bl v1.4.0+): BL_SET_RDY / BL_FW_DATA
+yang di-NAK dengan reason silent (lihat base.is_silent_hold) di-HOLD & di-retry
+frame yang sama — bukan dihitung gagal — sampai flag silent hilang (polling
+BL_GET_OTA_PROGRESS tiap 10 detik, budget 30 menit per run). Device tidak
+menulis apa pun saat menolak begini, jadi aman diulang. Referensi: SWM
+Src/OtaWriteFirmware.py (hold_for_voltage_recovery).
 """
 
 import sys as _sys, os as _os
@@ -21,12 +28,12 @@ import logging
 _log = logging.getLogger(__name__)
 
 try:
-    from commands.cl23.base import CL23Command, CmdId
+    from commands.cl23.base import CL23Command, CmdId, is_silent_hold
 except ImportError:
     import sys as _sys, os as _os
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "lib"))
-    from commands.cl23.base import CL23Command, CmdId
+    from commands.cl23.base import CL23Command, CmdId, is_silent_hold
 
 from commands.cl23.bl_tools import fw_max_size, check_fw_size
 
@@ -39,6 +46,10 @@ class BLWriteFirmwareV2(CL23Command):
     CHUNK_SIZE   = 512
     FILL_WITH_FF = False
     APP_MAX_SIZE = 1024 * 160   # 160 KB
+
+    # Silent mode (undervoltage) — sama dengan SWM OtaWriteFirmware.py
+    SILENT_HOLD_POLL_INTERVAL_SEC = 10
+    SILENT_HOLD_MAX_SEC           = 30 * 60
 
     def __init__(self, conn=None, timeout=None, params=None):
         super().__init__(conn, timeout)
@@ -104,12 +115,16 @@ class BLWriteFirmwareV2(CL23Command):
             pause_global()
             _log.debug("  [BLWrite v2] keepalive paused")
 
+        # Budget hold silent-mode dibagi satu run — rail yang flapping tidak
+        # bisa memperpanjang wait lebih dari SILENT_HOLD_MAX_SEC total.
+        self._hold_deadline = time.monotonic() + self.SILENT_HOLD_MAX_SEC
+
         try:
             total_frames = (fw_size + self._chunk_size - 1) // self._chunk_size
 
             # ── Resume check ──────────────────────────────────────────────────
             start_frame = 0
-            ok, dev_size, dev_crc, dev_last = self._get_ota_progress()
+            ok, dev_size, dev_crc, dev_last, dev_silent = self._get_ota_progress()
 
             if not ok:
                 # Cmd 106 timeout — bootloader lama tidak support cmd 106,
@@ -160,6 +175,12 @@ class BLWriteFirmwareV2(CL23Command):
                         return r
                     time.sleep(0.5)
 
+            # Device bisa sudah silent sebelum frame pertama terkirim — hold di
+            # sini dulu supaya pesannya "hold", bukan kegagalan frame.
+            if dev_silent:
+                if not self._hold_for_voltage_recovery(start_frame):
+                    return "NG:SILENT_MODE — baterai tidak recover dalam 30 menit"
+
             # ── Kirim chunk ───────────────────────────────────────────────────
             r = self._bl_send_chunks(fw_data, start_frame=start_frame)
             if r != "OK":
@@ -176,8 +197,10 @@ class BLWriteFirmwareV2(CL23Command):
     # ── Internal ──────────────────────────────────────────────────────────────
 
     def _get_ota_progress(self, retries: int = 4, retry_delay: float = 0.8) -> tuple:
-        """Query BL_GET_OTA_PROGRESS. Return (ok, fw_size, fw_crc, last_frame_id).
+        """Query BL_GET_OTA_PROGRESS. Return (ok, fw_size, fw_crc, last_frame_id, silent).
 
+        silent = flag silent-mode bootloader (byte ke-11 payload, baru di bl
+        v1.4.0; bootloader lama kirim 10 byte -> False).
         Retry beberapa kali karena IrDA yang baru reconnect butuh waktu stabilisasi.
         """
         if self._region == "bl":
@@ -185,7 +208,7 @@ class BLWriteFirmwareV2(CL23Command):
             # bootloader; App tidak menanganinya, jadi 4x retry = ~11s dead time
             # sebelum SET_RDY. Resume juga tidak relevan untuk image BL 32 KB.
             _log.debug("  region=bl → skip OTA progress (device di App mode)")
-            return (False, 0, 0, _NO_FRAME)
+            return (False, 0, 0, _NO_FRAME, False)
 
         for attempt in range(retries):
             if attempt > 0:
@@ -197,8 +220,10 @@ class BLWriteFirmwareV2(CL23Command):
                 fw_size    = int.from_bytes(p[0:4], "little")
                 fw_crc     = int.from_bytes(p[4:8], "little")
                 last_frame = int.from_bytes(p[8:10], "little")
-                _log.debug("  OTA progress: size=%d crc=0x%08X last_frame=%d", fw_size, fw_crc, last_frame)
-                return (True, fw_size, fw_crc, last_frame)
+                silent     = bool(p[10]) if len(p) > 10 else False
+                _log.debug("  OTA progress: size=%d crc=0x%08X last_frame=%d silent=%s",
+                           fw_size, fw_crc, last_frame, silent)
+                return (True, fw_size, fw_crc, last_frame, silent)
             _log.debug(
                 "  OTA progress attempt %d/%d: %s "
                 "(kemungkinan: bootloader lama tidak support cmd 106, "
@@ -213,7 +238,45 @@ class BLWriteFirmwareV2(CL23Command):
             "(3) koneksi IrDA tidak stabil. Lanjut fresh transfer.",
             retries
         )
-        return (False, 0, 0, _NO_FRAME)
+        return (False, 0, 0, _NO_FRAME, False)
+
+    def _hold_for_voltage_recovery(self, frame_id: int) -> bool:
+        """Hold transfer selagi device melaporkan silent mode (baterai <~3V).
+
+        Polling BL_GET_OTA_PROGRESS tiap SILENT_HOLD_POLL_INTERVAL_SEC (device
+        tidak menulis apa pun saat silent, jadi frame_id yang sama aman
+        dikirim ulang setelah recover). Return True begitu flag silent hilang,
+        False kalau self._hold_deadline (budget 30 menit, dibagi satu run)
+        terlampaui. Referensi: SWM OtaWriteFirmware.hold_for_voltage_recovery().
+        """
+        _log.warning(
+            "  [SILENT_MODE] baterai di bawah ~3V — hold OTA, frame %d akan "
+            "dikirim ulang setelah baterai recover", frame_id
+        )
+        while time.monotonic() < self._hold_deadline:
+            time.sleep(self.SILENT_HOLD_POLL_INTERVAL_SEC)
+            if time.monotonic() >= self._hold_deadline:
+                break
+            ok, _, _, last, silent = self._get_ota_progress(retries=1)
+            if not ok:
+                _log.debug("  [SILENT_MODE] hold: OTA progress tidak terbaca, tetap menunggu")
+                continue
+            if not silent:
+                _log.warning(
+                    "  [SILENT_MODE] baterai recover (cursor frame %d) — lanjut frame %d",
+                    last, frame_id
+                )
+                return True
+            _log.debug(
+                "  [SILENT_MODE] masih silent, sisa %.0f menit dari budget",
+                (self._hold_deadline - time.monotonic()) / 60
+            )
+        _log.error(
+            "  [SILENT_MODE] baterai tidak recover dalam %d menit — ABORT "
+            "(frame %d belum terkirim, jalankan ulang untuk resume)",
+            self.SILENT_HOLD_MAX_SEC // 60, frame_id
+        )
+        return False
 
     def _bl_clear_ota(self) -> str:
         """Kirim BL_OTA_CLEAR (cmd 107) untuk reset metadata OTA di EEPROM."""
@@ -237,8 +300,14 @@ class BLWriteFirmwareV2(CL23Command):
         return "OK"
 
     def _bl_set_rdy(self, fw_size: int, crc_bytes: bytes) -> str:
-        data   = fw_size.to_bytes(4, "little") + crc_bytes
-        result = self.xfer(CmdId.BL_SET_RDY, data, timeout=8.0)
+        data = fw_size.to_bytes(4, "little") + crc_bytes
+        while True:
+            result = self.xfer(CmdId.BL_SET_RDY, data, timeout=8.0)
+            if is_silent_hold(result):
+                if not self._hold_for_voltage_recovery(0):
+                    return "NG:BL_SET_RDY SILENT_MODE — baterai tidak recover dalam 30 menit"
+                continue
+            break
         if not result.valid and result.error not in ("ACK",):
             return f"NG:BL_SET_RDY {result.error}"
         _log.debug("  BL_SET_RDY → ACK")
@@ -276,14 +345,25 @@ class BLWriteFirmwareV2(CL23Command):
                        frame_id, total_frames - 1,
                        i, i + chunk_len - 1, chunk_len)
 
-            # Kirim dengan retry per-frame
+            # Kirim dengan retry per-frame. Silent-mode NAK di-hold & diulang
+            # dengan frame id yang sama, TIDAK dihitung sebagai attempt gagal
+            # (device tidak menulis apa pun saat menolak begini).
             result = None
-            for attempt in range(chunk_retries + 1):
+            attempt = 0
+            while True:
                 if attempt > 0:
                     _log.debug("  [RETRY] frame %d — attempt %d/%d",
                                frame_id, attempt, chunk_retries)
                 result = self.xfer(CmdId.BL_FW_DATA, payload, timeout=3.0)
+                if is_silent_hold(result):
+                    if not self._hold_for_voltage_recovery(frame_id):
+                        return (f"NG:BL_FW_DATA frame={frame_id}/{total_frames - 1} "
+                                f"SILENT_MODE — baterai tidak recover dalam 30 menit")
+                    continue
                 if result.valid or result.error in ("ACK",):
+                    break
+                attempt += 1
+                if attempt > chunk_retries:
                     break
 
             if not result.valid and result.error not in ("ACK",):

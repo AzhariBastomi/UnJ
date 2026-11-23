@@ -123,6 +123,8 @@ class App(BuildMixin, RunMixin, DbMixin, StateMixin, SettingsMixin, TestMgmtMixi
                 all_ports = []
 
             def find_port(device_name: str) -> str:
+                if not device_name:
+                    return ""
                 kw = device_name.lower()
                 for p in all_ports:
                     if (kw in (p.description or "").lower() or

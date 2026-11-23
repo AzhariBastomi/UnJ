@@ -43,6 +43,8 @@ from loaders import (
     get_cl23_extra_sources,
     # bexa
     load_bexa_tests, bexa_module_names, bexa_label,
+    # 1sj
+    get_sj1_sources, load_sj1_test,
 )
 
 
@@ -108,6 +110,7 @@ def load_test(module_name: str):
         "voltage:<name>"      — voltage.json
         "flash:<proj>:<name>" — flash.json
         "bexa:<name>"         — bexa_test.json
+        "1sj_<suite>:<name>"  — commands/1sj/config/<suite>.feature
         "<module>"            — tests/<module>.py
     """
     from loaders import load_cl23_test, _load_flash_by_name, _load_voltage_by_name, load_bexa_test
@@ -135,6 +138,9 @@ def load_test(module_name: str):
 
     if module_name.startswith("bexa:"):
         return load_bexa_test(module_name[5:])
+
+    if module_name.startswith("1sj_"):
+        return load_sj1_test(module_name)
 
     # Fallback: modul dari folder tests/
     mod = importlib.import_module(f"tests.{module_name}")

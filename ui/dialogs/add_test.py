@@ -21,6 +21,7 @@ from test_loader import (
     load_cl23_tests,      cl23_module_names,      cl23_label,
     get_cl23_extra_sources,
     load_bexa_tests,      bexa_module_names,      bexa_label,
+    get_sj1_sources,
 )
 
 # Type badge colors — tetap hardcode karena ini warna semantik bukan tema
@@ -200,6 +201,17 @@ class AddTestDialog(TouchPopupMixin, tk.Toplevel):
             )
             _badge = "progress" if _has_progress else "auto"
             _row(f"{_lbl} ({len(_names)} test)", _badge,
+                 f"{len(_names)} entry", _st,
+                 lambda s=_src: self._add_all_from_source(s))
+
+        # 1SJ LCU — SCP bootloader via DALI Bridge (commands/1sj/config/*.feature)
+        for _src in get_sj1_sources():
+            _names = _src.module_names()
+            if not _names:
+                continue
+            _st = self._btn_state(module_project(f"{_src.prefix}:_") or _src.prefix)
+            _badge = "progress" if any(e.get("type") == "progress" for e in _src.entries()) else "auto"
+            _row(f"{_src.label()} ({len(_names)} test)", _badge,
                  f"{len(_names)} entry", _st,
                  lambda s=_src: self._add_all_from_source(s))
 

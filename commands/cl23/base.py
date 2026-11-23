@@ -23,6 +23,17 @@ _FRAMED_ACK = 0x11
 _FRAMED_NAK = 0x0F
 _HEADER_PREFIX = b"\x01\x0f"
 
+# Reason byte dari NAK + reason (frame 13 byte, payload 2 byte [NAK][reason]):
+# device menolak command karena rail baterai di/bawah ~3V (comparator trip),
+# tidak ada apa pun yang ditulis/dihapus. Baru di firmware app v1.38.0 / bl
+# v1.4.0 — belum ada di sinkron 2026-10-26. Berlaku untuk banyak command
+# (lihat SWM docs/device_flows_sop.md §9.2): 2,3,6,7,23,38,100,101,109,
+# 117(--state on). Ditangani di satu tempat (xfer/_normalize_framed_status)
+# supaya semua command otomatis dapat pesan yang jelas tanpa diubah satu-satu.
+# Referensi: SWM_Test_Scripts/Lib/Serials.py (SILENT_HOLD_INT 0xE7).
+_NAK_REASON_SILENT = 0xE7
+_SILENT_MODE_TEXT = "SILENT MODE ACTIVE - baterai di bawah ~3V, command ditolak"
+
 
 class CmdId:
     PING                    = 0x00
@@ -80,6 +91,14 @@ class CmdId:
     SET_IRDA_ALWAYS_ON      = 117
 
 
+def is_silent_hold(result: ParseResult) -> bool:
+    """True kalau NAK result ini adalah silent-mode refusal (reason 0xE7).
+    Device tidak menulis/menghapus apa pun saat menolak begini, jadi caller
+    OTA boleh hold & retry request yang sama, bukan menghitungnya sebagai
+    gagal. Referensi: SWM OtaWriteFirmware.is_silent_hold()."""
+    return (not result.valid) and result.error == _SILENT_MODE_TEXT
+
+
 class CL23Command:
     """Base class untuk semua command CL23."""
 
@@ -105,18 +124,27 @@ class CL23Command:
 
     @staticmethod
     def _normalize_framed_status(pr: ParseResult) -> ParseResult:
-        """Frame berisi payload 1 byte 0x11/0x0F = ACK/NAK dari firmware.
+        """Frame berisi payload 1 byte 0x11/0x0F = ACK/NAK dari firmware, atau
+        2 byte [0x0F][reason] = NAK + reason (mis. silent mode, lihat
+        _NAK_REASON_SILENT di atas).
 
         Parser hanya mengenali ACK/NAK sebagai byte mentah; yang dikirim di
         dalam frame dulu dianggap "payload valid" sehingga NAK ikut lolos
         sebagai OK. Di sini disamakan dengan ACK/NAK mentah.
         """
-        if (pr.valid and not pr.error and len(pr.payload) == 1
-                and pr.raw[:2] == _HEADER_PREFIX):
+        if (pr.valid and not pr.error and pr.raw[:2] == _HEADER_PREFIX
+                and len(pr.payload) in (1, 2)):
             status = pr.payload[0]
-            if status == _FRAMED_ACK:
+            if status == _FRAMED_ACK and len(pr.payload) == 1:
                 return ParseResult(raw=pr.raw, payload=b"", valid=True, error="ACK")
             if status == _FRAMED_NAK:
+                if len(pr.payload) == 2:
+                    reason = pr.payload[1]
+                    if reason == _NAK_REASON_SILENT:
+                        return ParseResult(raw=pr.raw, payload=b"", valid=False,
+                                           error=_SILENT_MODE_TEXT)
+                    return ParseResult(raw=pr.raw, payload=b"", valid=False,
+                                       error=f"NAK(reason=0x{reason:02X})")
                 return ParseResult(raw=pr.raw, payload=b"", valid=False, error="NAK")
         return pr
 

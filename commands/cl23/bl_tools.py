@@ -54,9 +54,11 @@ def get_ota_progress(cmd_obj, timeout: float = 2.0) -> tuple:
         timeout: timeout per percobaan (detik).
 
     Returns:
-        (ok, fw_size, fw_crc, last_frame_id)
+        (ok, fw_size, fw_crc, last_frame_id, silent)
         - ok=True  → query berhasil, nilai lain valid
-        - ok=False → timeout / payload terlalu pendek, nilai lain = 0 / NO_FRAME
+        - ok=False → timeout / payload terlalu pendek, nilai lain = 0 / NO_FRAME / False
+        - silent   → flag silent-mode bootloader (byte ke-11, baru di bl v1.4.0;
+          bootloader lama kirim 10 byte -> False). Referensi: SWM Lib/BLTools.py.
     """
     result = cmd_obj.xfer(CmdId.BL_GET_OTA_PROGRESS, timeout=timeout)
     if result.valid and len(result.payload) >= 10:
@@ -64,11 +66,13 @@ def get_ota_progress(cmd_obj, timeout: float = 2.0) -> tuple:
         fw_size    = int.from_bytes(p[0:4], "little")
         fw_crc     = int.from_bytes(p[4:8], "little")
         last_frame = int.from_bytes(p[8:10], "little")
-        _log.debug("  [OTA progress] size=%d crc=0x%08X last_frame=%d", fw_size, fw_crc, last_frame)
-        return (True, fw_size, fw_crc, last_frame)
+        silent     = bool(p[10]) if len(p) > 10 else False
+        _log.debug("  [OTA progress] size=%d crc=0x%08X last_frame=%d silent=%s",
+                   fw_size, fw_crc, last_frame, silent)
+        return (True, fw_size, fw_crc, last_frame, silent)
 
     _log.debug("  [OTA progress] gagal: %s", result.error)
-    return (False, 0, 0, _NO_FRAME)
+    return (False, 0, 0, _NO_FRAME, False)
 
 
 def is_ota_image_complete(fw_size: int, last_frame_id: int,

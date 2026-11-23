@@ -1,0 +1,30 @@
+{
+  "_doc": "Step library 1SJ LCU - SCP bootloader lewat DALI Bridge (koneksi 'uart'). Format sama dengan commands/cl23/config/_steps.json. File berawalan '_' bukan suite.",
+  "steps": {
+    "ping": {
+      "label": "Ping Bootloader",
+      "command_class": "commands.1sj.ping.Ping"
+    },
+    "bl_get_info": {
+      "label": "BL Get Info",
+      "command_class": "commands.1sj.bl_get_info.BLGetInfo"
+    },
+    "bl_get_commissioning": {
+      "label": "BL Get Commissioning",
+      "command_class": "commands.1sj.bl_get_commissioning.BLGetCommissioning"
+    },
+    "write_fw": {
+      "label": "Write Firmware",
+      "command_class": "commands.1sj.bl_write_firmware.BLWriteFirmware",
+      "type": "progress",
+      "steps": 50,
+      "step_ms": 200,
+      "no_retry": true
+    },
+    "bl_goto_app": {
+      "label": "BL Goto App",
+      "command_class": "commands.1sj.bl_goto_app.BLGotoApp",
+      "no_retry": true
+    }
+  }
+}

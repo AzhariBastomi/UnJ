@@ -2,8 +2,14 @@
 commands/cl23/dev_get_info.py — Get Device Info (CMD 0x1A)
 Response payload — app v1.10.0 memperkecil battery impedance dari 2 byte
 (mOhm) jadi 1 byte (Ohm), jadi payload 27 → 26 byte dan SEMUA field setelah
-byte [4] bergeser 1 byte ke bawah. Layout dibedakan dari panjang payload:
-len == 26 → layout baru (o = 5), selain itu → layout lama (o = 6).
+byte [4] bergeser 1 byte ke bawah (layout baru, o = 5). app v1.38.0 menambah
+1 byte flag silent-mode di akhir (byte absolut [26]), payload 26 → 27 lagi.
+
+Layout dibedakan dari panjang payload: len >= 26 → layout baru/Ohm (o = 5),
+selain itu → layout lama/mOhm (o = 6, pra-v1.10.0 — sudah tidak didukung SWM
+sendiri, lihat Lib/Env.py TSM_SCP_RESP_LEN_DEV_INFO). Konsekuensinya: len==27
+SEKARANG berarti layout baru + silent byte, BUKAN layout mOhm lama seperti
+asumsi sebelum sinkron 2026 ini.
 
   [0]        Sensor Intensity
   [1]        Sensor Indication
@@ -23,8 +29,10 @@ len == 26 → layout baru (o = 5), selain itu → layout lama (o = 6).
   [o+16]     Init Status bitmask          (payload >= o+17)
   [o+17..20] Remaining Power Recovery Time, detik (payload >= o+21)
 
+  [26]       Silent Mode flag, 1 = undervoltage (payload > 26, app >= v1.38.0)
+
 Firmware lama mengirim 20 byte — field di atasnya hanya dibaca kalau ada.
-Referensi: SWM_Test_Scripts/Src/DevGetInfo.py
+Referensi: SWM_Test_Scripts/Src/DevGetInfo.py, docs/device_flows_sop.md §9
 """
 
 import logging
@@ -82,6 +90,11 @@ class DevGetInfo(CL23Command):
         has_recovery = len(d) >= o + 21
         if has_recovery:
             info["recovery_remaining_min"] = int.from_bytes(d[o + 17:o + 21], "little") / 60
+        # Byte absolut [26] — baru ada dari app v1.38.0 (silent-mode flag).
+        # Firmware lebih tua tidak mengirim byte ini sama sekali.
+        has_silent = len(d) > 26
+        if has_silent:
+            info["silent_mode"] = bool(d[26])
 
         self._last_payload = d
         self._last_info = info
@@ -120,7 +133,11 @@ class DevGetInfo(CL23Command):
                else f" (GAGAL: {', '.join(info['init_failed_steps'])})"),
         ] if has_init else []) + ([
             f"Power Recovery Left: {info['recovery_remaining_min']:.2f} menit",
-        ] if has_recovery else []) + [
+        ] if has_recovery else []) + ([
+            f"Silent Mode        : {'ACTIVE (baterai <~3V)' if info['silent_mode'] else 'normal'}",
+        ] if has_silent else [
+            "Silent Mode        : UNKNOWN (firmware lama, < app v1.38.0)",
+        ]) + [
             f"Payload Len        : {len(d)} byte"
             + ("" if has_recovery else f"  <- < {o + 21}, field power recovery tidak dikirim device"),
         ])
@@ -131,9 +148,12 @@ class DevGetInfo(CL23Command):
     def _layout(d) -> tuple:
         """(new_layout, o) — app v1.10.0 memperkecil batt_impedance 2 byte
         (mOhm) -> 1 byte (Ohm), payload 27 -> 26, jadi semua field setelah
-        byte [4] bergeser 1 byte. Dibedakan dari panjang payload.
-        Referensi: SWM Lib/Env.py TSM_SCP_RESP_LEN_DEV_INFO = 26."""
-        new_layout = len(d) == 26
+        byte [4] bergeser 1 byte. app v1.38.0 menambah 1 byte silent-mode di
+        akhir, 26 -> 27 lagi — jadi len==27 TIDAK BOLEH lagi dibaca sebagai
+        layout mOhm lama (yang sudah tidak didukung SWM sendiri). Dibedakan
+        dari panjang payload: >= 26 -> layout baru.
+        Referensi: SWM Lib/Env.py TSM_SCP_RESP_LEN_DEV_INFO = 27."""
+        new_layout = len(d) >= 26
         return new_layout, 5 if new_layout else 6
 
     # Bit 0..7 init_status — urutan sama dengan firmware (lihat DevGetInfo.py SWM)
@@ -155,7 +175,7 @@ if __name__ == "__main__":
     assert DevGetInfo._init_failed_steps(0xFF) == DevGetInfo.INIT_STEPS
     # layout baru (26B) vs lama (27B) — offset field setelah impedance
     assert DevGetInfo._layout(bytes(26)) == (True, 5)
-    assert DevGetInfo._layout(bytes(27)) == (False, 6)
+    assert DevGetInfo._layout(bytes(27)) == (True, 5)   # layout baru + silent byte (app >= v1.38.0)
     assert DevGetInfo._layout(bytes(20)) == (False, 6)
 
     import sys as _sys, os as _os

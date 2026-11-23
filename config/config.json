@@ -13,7 +13,11 @@
         "device_name": "USB Serial",
         "baudrate": 115200,
         "timeout": 2.0,
-        "description": "UART device (komunikasi test)"
+        "description": "USB-TTL FTDI (USB Serial): UART test + 1SJ via DALI Bridge (SCP bootloader)",
+        "parser": "cl23",
+        "crc_type": "crc32mpeg2",
+        "crc_bytes": 4,
+        "crc_bigend": false
       },
       "ch340": {
         "device_name": "USB-SERIAL CH340",

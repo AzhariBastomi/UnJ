@@ -31,7 +31,7 @@ def module_project(module_name: str) -> "str | None":
     # Auto-detect: setiap "cl23_<stem>:<name>" → project "cl23_<stem>"
     if ":" in module_name:
         prefix = module_name.split(":")[0]
-        if prefix.startswith("cl23_"):
+        if prefix.startswith(("cl23_", "1sj_")):
             return prefix
     return None
 
