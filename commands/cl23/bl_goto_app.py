@@ -67,6 +67,11 @@ class BLGotoApp(CL23Command):
         data   = BOOT_REASON_NORMAL.to_bytes(1, "little")
         result = self.xfer(CmdId.BL_GOTO_APP, data=data, timeout=5.0)
         if not result.valid and result.error != "ACK":
+            if result.error == "NAK":
+                return ("NG:NAK — device menolak BL_GOTO_APP: image di region tujuan "
+                        "tidak lulus validasi, belum ada image yang di-stage (OTA "
+                        "belum jalan), atau device silent mode. Tulis ulang region "
+                        "dengan OTA lalu ulangi aktivasi.")
             return f"NG:{result.error}"
         _log.debug("  Bootloader → App OK")
         return "OK"

@@ -24,8 +24,15 @@ class DevSetId(CL23Command):
         if not self._device_id:
             return "NG:device_id kosong — isi field 'Device ID / Serial No.' di UI"
 
-        # Kirim 16 bytes: SN string UTF-8, null-padded
-        sn_bytes = self._device_id.encode("utf-8")[:16].ljust(16, b"\x00")
+        # SWM DevSetId.py: SN wajib TEPAT 16 karakter ASCII printable. Dulu
+        # SN >16 karakter dipotong diam-diam dan <16 di-NUL-pad, jadi SN yang
+        # salah ketik ikut terprogram ke device (identitas tidak bisa diubah
+        # di lapangan).
+        sn = self._device_id
+        if len(sn) != 16 or not sn.isascii() or not sn.isprintable():
+            return (f"NG:Serial Number harus tepat 16 karakter ASCII printable, "
+                    f"dapat {len(sn)} karakter: {sn!r}")
+        sn_bytes = sn.encode("ascii")
         result = self.xfer(CmdId.DEV_SET_ID, sn_bytes)
         if not result.valid and result.error not in ("ACK",):
             return f"NG:DEV_SET_ID {result.error}"

@@ -27,7 +27,7 @@ except ImportError:
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "lib"))
     from commands.cl23.base import CL23Command, CmdId
 
-from commands.cl23.bl_tools import fw_max_size, check_fw_size
+from commands.cl23.bl_tools import read_fw, fw_max_size, check_fw_size
 
 
 class BLWriteFirmware(CL23Command):
@@ -84,8 +84,7 @@ class BLWriteFirmware(CL23Command):
         max_size = fw_max_size(self._region)
 
         # Baca firmware
-        with open(self._fw_path, "rb") as f:
-            fw_data = f.read(max_size)
+        fw_data = read_fw(self._fw_path, self._region)[:max_size]
 
         fw_size   = len(fw_data)
         crc_bytes = Crc32Mpeg2.calc(fw_data).to_bytes(4, "little")

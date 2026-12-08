@@ -35,7 +35,8 @@ except ImportError:
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "lib"))
     from commands.cl23.base import CL23Command, CmdId, is_silent_hold
 
-from commands.cl23.bl_tools import fw_max_size, check_fw_size
+from commands.cl23.bl_tools import (read_fw, fw_max_size, check_fw_size, check_bl_crc_tag,
+                                    check_app_for_bl_ota)
 
 _NO_FRAME = 0xFFFF   # nilai last_frame_id jika belum ada frame yang tersimpan
 
@@ -59,6 +60,8 @@ class BLWriteFirmwareV2(CL23Command):
         self._fill_with_ff = p.get("fill_with_ff", self.FILL_WITH_FF)
         # "app" (default) atau "bl" — suite cl23_ota_bl di-set "bl" oleh loader
         self._region       = str(p.get("region", "app")).lower()
+        # Override gate versi App untuk OTA region BL (hanya kalau sengaja).
+        self._allow_old_app = bool(p.get("allow_old_app", False))
         self._progress_cb  = p.get("progress_cb",  None)
 
     def _resolve_fw_path(self) -> str:
@@ -92,8 +95,20 @@ class BLWriteFirmwareV2(CL23Command):
             return size_err
         max_size = fw_max_size(self._region)
 
-        with open(self._fw_path, "rb") as f:
-            fw_data = f.read(max_size)
+        if self._region == "bl":
+            # Fail-closed sebelum erase: image BL harus bertag CRC valid, dan
+            # App yang jalan harus >= v1.44.2 (lihat bl_tools).
+            tag_err = check_bl_crc_tag(self._fw_path)
+            if tag_err:
+                return tag_err
+            if not self._allow_old_app:
+                ver = self.xfer(CmdId.USR_GET_VER, timeout=2.0)
+                if ver.valid and len(ver.payload) >= 3:
+                    old_err = check_app_for_bl_ota(tuple(ver.payload[:3]))
+                    if old_err:
+                        return old_err
+
+        fw_data = read_fw(self._fw_path, self._region)[:max_size]
 
         fw_size   = len(fw_data)
         crc_bytes = Crc32Mpeg2.calc(fw_data).to_bytes(4, "little")
@@ -124,7 +139,11 @@ class BLWriteFirmwareV2(CL23Command):
 
             # ── Resume check ──────────────────────────────────────────────────
             start_frame = 0
-            ok, dev_size, dev_crc, dev_last, dev_silent = self._get_ota_progress()
+            # Region BL: device di App. App >= v1.44.2 menjawab cmd 106 dengan
+            # record transfer BL (page 62), jadi resume juga berlaku di sini;
+            # satu percobaan cukup (tidak menjawab = fresh).
+            ok, dev_size, dev_crc, dev_last, dev_silent = self._get_ota_progress(
+                retries=1 if self._region == "bl" else 4)
 
             if not ok:
                 # Cmd 106 timeout — bootloader lama tidak support cmd 106,
@@ -203,13 +222,6 @@ class BLWriteFirmwareV2(CL23Command):
         v1.4.0; bootloader lama kirim 10 byte -> False).
         Retry beberapa kali karena IrDA yang baru reconnect butuh waktu stabilisasi.
         """
-        if self._region == "bl":
-            # Device masih di App mode (OTA Bootloader). Cmd 106 itu command
-            # bootloader; App tidak menanganinya, jadi 4x retry = ~11s dead time
-            # sebelum SET_RDY. Resume juga tidak relevan untuk image BL 32 KB.
-            _log.debug("  region=bl → skip OTA progress (device di App mode)")
-            return (False, 0, 0, _NO_FRAME, False)
-
         for attempt in range(retries):
             if attempt > 0:
                 _log.debug("  OTA progress retry %d/%d ...", attempt + 1, retries - 1)

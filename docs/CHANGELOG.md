@@ -4,6 +4,40 @@ Semua perubahan dicatat di sini, entri terbaru di atas (lihat CLAUDE.md aturan 5
 Riwayat sebelum v1.9.0 ada di `git log` — pesan commit v1.2.0–v1.8.1 terpotong di
 tanda `->` karena bug `.bat` lama.
 
+## v2.3.0 — 2026-12-07
+
+MINOR: sinkron ulang dengan SWM_Test_Scripts (App v1.45.0 / Bootloader v1.6.1; sebelumnya v1.41.0 / v1.5.0).
+Detail dan daftar keputusan terbuka: docs/CL23_SWM_Sync_2026-12-07.md.
+
+- commands/cl23/base.py: CmdId baru 118 USR_SET_SHIP_STATE, 119 WRITE_IMAGE_META, 120 GET_BUILD_INFO, 121 GET_IMAGE_INFO.
+- lib/serial_comm.py: nama command 118-121 ditambahkan ke peta log TX.
+- lib/serial_comm.py: parser CL23 mengenali penolakan 1 byte 0xE2 / 0xE4 / 0xE5 (SWM Env.py SCP_RESP_*) sebagai NAK, bukan timeout.
+- commands/cl23/get_build_info.py (baru): command GetBuildInfo (board rev + jenis image), cek opsional board_rev / image_kind.
+- commands/cl23/get_image_info.py (baru): command GetImageInfo (versi/size/CRC App dan Bootloader), cek opsional app_version / bl_version.
+- commands/cl23/write_image_meta.py (baru): command WriteImageMeta (page 59 pasca flash SWD); CRC-32/MPEG-2 atas seluruh file termasuk tag; verifikasi page 59 dan page 62 byte 6.
+- commands/cl23/set_ship_state.py (baru): command SetShipState (config user + radio atomik), verifikasi page 62 byte 5 = 0x5A.
+- commands/cl23/bl_tools.py: check_bl_crc_tag(), check_app_for_bl_ota() dan MIN_APP_FOR_BL_OTA = 1.44.2.
+- commands/cl23/bl_write_firmware_v2.py: region bl cek tag CRC + gate versi App sebelum erase (param allow_old_app), resume BL didukung, blok skip lama dihapus.
+- commands/cl23/bl_goto_app.py: pesan NAK dijelaskan.
+- commands/cl23/eeprom_page_sweep.py: halaman wajib-nol 0..23,28,54,55,57,61; page 62 dicek lewat page62_wiped() (byte 4 boleh 0x5A).
+- commands/cl23/dev_set_id.py: SN wajib tepat 16 karakter ASCII printable (dulu dipotong/NUL-pad diam-diam).
+- commands/cl23/factory_outgoing_reset.py: docstring diperbarui.
+- commands/cl23/config/_steps.json: step get_build_info, get_image_info, write_image_meta, set_ship_state (dua terakhir no_retry).
+- commands/cl23/config/commissioning.json: join_eui menjadi 0000000000000000 (client mandate SWM); blok write_image_meta (App_v1.45.0.bin, BL 1.6.1), get_image_info (1.45.0 / 1.6.1) dan set_ship_state (nilai batch SWM, DR 1 sesuai SOP; rx1_ms 1000 default LoRaWAN).
+- commands/cl23/config/cl23_image_check.feature, cl23_post_swd_flash.feature, cl23_ship_state.feature (baru): suite untuk step 118-121.
+- commands/cl23/bl_tools.py: parse_pkg() + read_fw() - paket unified SWMPKG01 (.pkg, header 64 B + BL 32 KiB + App): verifikasi magic, CRC payload, CRC region App, tag BL; region diambil sesuai suite (app / bl). check_fw_size dan check_bl_crc_tag ikut membaca lewat read_fw.
+- commands/cl23/bl_write_firmware_v2.py, bl_write_firmware.py, bl_prepare.py: file firmware boleh .bin atau .pkg (baca lewat read_fw).
+- commands/cl23/write_image_meta.py: fw_path boleh .pkg (region App + versi BL dari header).
+- ui/dialogs/json_field_dialog.py: dialog pilih firmware menerima *.pkg.
+- lib/flasher.py: Stm32Flasher menerima .pkg (flash ST-Link): header 64 B dibuang, region dipilih dari alamat (0x08000000 = Bootloader, 0x08008000 = App), alamat lain ditolak. Sebelumnya .pkg akan tertulis mentah dan merusak bootloader.
+- push_branches.bat (baru): push branch aktif saja ke origin dan gitlab (tanpa force, tanpa tag, konfirmasi y, dijalankan user).
+- .gitignore: *.pkg di-ignore seperti *.bin.
+- firmware/WaterMeter: App_v1.45.0.bin, BL_v1.6.1.bin, BL_v1.6.1_App_v1.45.0_joined.bin disalin dari SWM Assets (di-ignore git, lokal saja).
+- docs/CL23_Command_Reference.docx: seksi 2.36-2.39, tabel ID command, 2.29 (SN 16 karakter), 3.5 (pre-check BL OTA).
+- docs/CL23_OTA_Setup_Guide.docx: catatan OTA Bootloader (tag CRC, App minimal v1.44.2, resume).
+- docs/CL23_SWM_Sync_2026-12-07.md (baru): laporan sinkron.
+- CLAUDE.md: catatan sinkron SWM terakhir menjadi 7 Desember 2026.
+
 ## v2.2.0 — 2026-11-23
 
 MINOR: device baru **1SJ LCU** (SCP bootloader lewat DALI Bridge), berdasarkan docs repo `1sj-lcu`

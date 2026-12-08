@@ -316,6 +316,24 @@
         "enable": 0
       }
     },
+    "get_build_info": {
+      "label": "Get Build Info",
+      "command_class": "commands.cl23.get_build_info.GetBuildInfo"
+    },
+    "get_image_info": {
+      "label": "Get Image Info",
+      "command_class": "commands.cl23.get_image_info.GetImageInfo"
+    },
+    "write_image_meta": {
+      "label": "Write Image Metadata",
+      "command_class": "commands.cl23.write_image_meta.WriteImageMeta",
+      "no_retry": true
+    },
+    "set_ship_state": {
+      "label": "Set Ship State",
+      "command_class": "commands.cl23.set_ship_state.SetShipState",
+      "no_retry": true
+    },
     "profiling_get_data": {
       "label": "Get Profiling",
       "command_class": "commands.cl23.profiling_get_data.ProfilingGetData"

@@ -89,6 +89,10 @@ class CmdId:
     GET_CFLIST              = 113
     SET_BATTERY_USAGE       = 116
     SET_IRDA_ALWAYS_ON      = 117
+    USR_SET_SHIP_STATE      = 118
+    WRITE_IMAGE_META        = 119
+    GET_BUILD_INFO          = 120
+    GET_IMAGE_INFO          = 121
 
 
 def is_silent_hold(result: ParseResult) -> bool:

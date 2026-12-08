@@ -12,6 +12,7 @@ __pycache__/
 # ── Binary / firmware (ukuran besar) ─────────────────────────────────────────
 file_flash_fota/
 *.bin
+*.pkg
 *.hex
 *.elf
 

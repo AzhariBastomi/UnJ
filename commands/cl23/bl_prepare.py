@@ -31,7 +31,7 @@ except ImportError:
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "lib"))
     from commands.cl23.base import CL23Command, CmdId
 
-from commands.cl23.bl_tools import fw_max_size, check_fw_size
+from commands.cl23.bl_tools import read_fw, fw_max_size, check_fw_size
 
 # Batas maksimum ukuran firmware App (sama dengan referensi AppConstants.FW_APP_MAX_SIZE)
 APP_MAX_SIZE = 1024 * 160   # 160 KB
@@ -65,8 +65,7 @@ class BLPrepare(CL23Command):
             return size_err
 
         # Baca firmware (maks sesuai region) — hitung ukuran dan CRC
-        with open(self._fw_path, "rb") as f:
-            fw_data = f.read(fw_max_size(self._region))
+        fw_data = read_fw(self._fw_path, self._region)[:fw_max_size(self._region)]
 
         fw_size   = len(fw_data)
         crc_bytes = Crc32Mpeg2.calc(fw_data).to_bytes(4, "little")

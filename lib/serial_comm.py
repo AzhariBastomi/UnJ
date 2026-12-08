@@ -200,6 +200,9 @@ class CL23Parser(BaseParser):
     NAK           = b"\x0f"
     EOT           = b"\x04"
     EOT_IRDA_OFF  = b"\xfe"   # EOT alternatif (balasan IRDA_DISABLE) — lihat SWM Serials.receive()
+    # Balasan 1 byte untuk request yang ditolak (bukan frame): len / CRC / cmd id salah
+    BARE_REFUSALS = {b"\xe2": "NAK 0xE2 (LEN salah)", b"\xe4": "NAK 0xE4 (CRC salah)",
+                     b"\xe5": "NAK 0xE5 (command tidak dikenal firmware)"}
     HEADER_PREFIX = b"\x01\x0f"
 
     # Nama command CL23 untuk log TX yang lebih informatif
@@ -231,6 +234,8 @@ class CL23Parser(BaseParser):
         109:  "USR_FACTORY_RESET", 110: "EEPROM_PAGE_READ",
         112:  "SET_CFLIST",       113:  "GET_CFLIST",
         116:  "SET_BATTERY_USAGE", 117: "SET_IRDA_ALWAYS_ON",
+        118:  "USR_SET_SHIP_STATE", 119: "WRITE_IMAGE_META",
+        120:  "GET_BUILD_INFO",   121: "GET_IMAGE_INFO",
     }
 
     def __init__(self, crc_type: str = "crc32mpeg2",
@@ -311,6 +316,13 @@ class CL23Parser(BaseParser):
             self._log.debug("[CL23 RX] NAK (0x0f)")
             self._buf.clear()
             return ParseResult(raw=raw, payload=b"", valid=False, error="NAK")
+
+        # --- Penolakan 1 byte tanpa frame (SWM Env.py SCP_RESP_*) ---
+        if raw in self.BARE_REFUSALS:
+            self._log.debug("[CL23 RX] refusal 0x%02x", raw[0])
+            self._buf.clear()
+            return ParseResult(raw=raw, payload=b"", valid=False,
+                               error=self.BARE_REFUSALS[raw])
 
         # --- Cari header 0x01 0x0F ---
         si = raw.find(self.HEADER_PREFIX)

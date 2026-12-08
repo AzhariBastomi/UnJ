@@ -2,7 +2,7 @@
 flasher.py — Library untuk flashing firmware ke berbagai target MCU.
 
 Supported targets:
-  - STM32     : via st-flash (.bin)
+  - STM32     : via st-flash / STM32_Programmer_CLI (.bin, .hex, .pkg SWMPKG01)
 
 Semua flasher mewarisi FlasherBase dan mengekspos:
   flash(firmware_path) -> FlashResult
@@ -356,11 +356,52 @@ class Stm32Flasher(FlasherBase):
             tool = find_flash_tool()
         return tool, _sys.platform == "win32"
 
+    def _flash_pkg(self, pkg_path, progress_cb):
+        import tempfile
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from commands.cl23.bl_tools import parse_pkg
+        try:
+            with open(pkg_path, "rb") as f:
+                h = parse_pkg(f.read())
+        except ValueError as e:
+            return FlashResult(ok=False, message=f"{os.path.basename(pkg_path)}: {e}")
+        try:
+            addr = int(str(self.cfg.flash_addr), 0)
+        except ValueError:
+            return FlashResult(ok=False, message=f"alamat flash tidak valid: {self.cfg.flash_addr}")
+        base = 0x08000000
+        if addr == base:
+            data, name = h["bl"], "Bootloader"
+        elif addr == base + h["bl_size"]:
+            data, name = h["app"], "App"
+        else:
+            return FlashResult(ok=False, message=(
+                f".pkg hanya bisa di-flash ke 0x{base:08X} (Bootloader) atau "
+                f"0x{base + h['bl_size']:08X} (App), bukan {self.cfg.flash_addr}"))
+        fd, tmp = tempfile.mkstemp(suffix=".bin", prefix="swmpkg_")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            res = self.flash(tmp, progress_cb)
+        finally:
+            try: os.remove(tmp)
+            except OSError: pass
+        res.message = f"[.pkg {name}] {res.message}"
+        return res
+
     def flash(self, firmware_path: str,
               progress_cb: Optional[Callable[[int], None]] = None) -> FlashResult:
 
         if err := self._check_file(firmware_path):
             return FlashResult(ok=False, message=err)
+
+        # Paket SWMPKG01 (.pkg): header 64 B BUKAN bagian firmware -- menulisnya
+        # mentah ke 0x08000000 merusak bootloader. Ambil region sesuai alamat
+        # (0x08000000 = BL 32 KiB, 0x08008000 = App) dan flash sebagai .bin temp.
+        if os.path.splitext(firmware_path)[1].lower() == ".pkg":
+            return self._flash_pkg(firmware_path, progress_cb)
 
         try:
             tool, is_windows = self._resolve_tool()

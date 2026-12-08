@@ -8,7 +8,8 @@ tidak disentuh sama sekali oleh command ini).
 
 Yang dihapus/direset:
   - EEPROM history (page 0-23), key LoRaWAN (54-55), config radio LoRa (57),
-    user config (60), diff counter-sensor (61), progress OTA (62)
+    user config (60), diff counter-sensor (61), progress OTA (62; app v1.44.x+
+    menulis byte [4] = 0x5A sebagai tanda wipe selesai, sisanya 0x00)
   - EUI page 63 ditulis ulang: DevEui TETAP (bound ke SN), JoinEui kembali ke
     default kompilasi
   - page 56 [0:4] (field energy milik App) DI-NOL-KAN — lihat catatan di bawah

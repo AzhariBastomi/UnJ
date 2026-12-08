@@ -288,8 +288,8 @@ supaya semua perubahan bisa dilacak tanpa membuka diff. Tidak perlu tanya dulu.
   `.bat` lama, lihat aturan 2). File sampah hasil bug itu sudah dihapus 2026-10-27.
 - **`.git/index.lock`** kadang tertinggal dan bikin git menolak menulis. Setiap `.bat`
   yang dibuat harus menghapusnya lebih dulu (sudah ada di template).
-- **Sinkron SWM_Test_Scripts terakhir: 11 November 2026** (sebelumnya 26 Oktober 2026),
-  lihat `docs/CL23_SWM_Sync_2026-11-11.md`. Cek ulang berkala: bandingkan command/payload
+- **Sinkron SWM_Test_Scripts terakhir: 7 Desember 2026** (sebelumnya 11 November 2026),
+  lihat `docs/CL23_SWM_Sync_2026-12-07.md`. Cek ulang berkala: bandingkan command/payload
   di `commands/cl23/` dengan `SWM_Test_Scripts` (file berubah + versi `Assets/App`,
   `Assets/Bootloader`), tambahkan fitur/perbaikan baru, lalu tulis laporan
   `docs/CL23_SWM_Sync_<tanggal>.md` baru (aturan 5) — jangan menimpa yang lama.

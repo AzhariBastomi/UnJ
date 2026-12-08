@@ -40,7 +40,22 @@ EEPROM_TOTAL_PAGES = 64
 PAGE_SIZE = 16
 
 # Page yang di-wipe (0x00) oleh SCP 109 dan TIDAK ditulis ulang sesudahnya.
-WIPE_EXPECT_ZERO_PAGES = set(list(range(0, 24)) + [54, 55, 57, 61, 62])
+# Page 28 ikut daftar SWM EepromPageSweep.py (backup_factory_outgoing_wipe()
+# meng-nol-kan 0..23, 28, 54, 55, 57, 60, 61, 62). Page 62 punya aturan
+# sendiri (PAGE62_*) — lihat bawah.
+WIPE_EXPECT_ZERO_PAGES = set(list(range(0, 24)) + [28, 54, 55, 57, 61])
+
+# Page 62 (OTA progress + flag): app v1.44.x+ menaruh byte commit di sini.
+#   [0:2] cursor OTA  [2] latch silent 0xA5  [3] flag latch
+#   [4] wipe ter-commit 0x5A  [5] ship state ter-commit 0x5A
+#   [6] image meta ter-commit 0x5A  [7:11] size BL  [11:15] CRC BL  [15] cadangan
+# Sesudah SCP 109, byte [4] = 0x5A (firmware menandai wipe selesai) dan
+# sisanya 0x00 (SWM StationRunner.st100()); firmware lama membiarkan semuanya
+# 0x00. SWM EepromPageSweep.py masih menilai page 62 "semua nol" — kontradiksi
+# di sisi SWM, jadi di sini byte [4] boleh 0x00 ATAU 0x5A, sisanya wajib 0x00.
+PAGE62 = 62
+PAGE62_WIPE_MARK_OFFSET = 4
+PAGE62_WIPE_MARK = 0x5A
 # Page yang ditulis ulang oleh reset itu sendiri (non-zero sesudahnya).
 REWRITTEN_PAGES = {60, 63}
 # Page yang harus tetap utuh (tidak disentuh sama sekali).
@@ -61,6 +76,13 @@ CONTROL_PAGE = 57
 
 def _fmt(data: bytes) -> str:
     return " ".join(f"{b:02x}" for b in data)
+
+
+def page62_wiped(data: bytes) -> bool:
+    """Page 62 pasca SCP 109: semua 0x00 kecuali byte [4] yang boleh 0x5A."""
+    return all(b == 0 for i, b in enumerate(data)
+               if i != PAGE62_WIPE_MARK_OFFSET) and \
+        data[PAGE62_WIPE_MARK_OFFSET] in (0, PAGE62_WIPE_MARK)
 
 
 class EepromPageSweep(CL23Command):
@@ -98,13 +120,17 @@ class EepromPageSweep(CL23Command):
             data = self.read_page(page_id)
             if data is None:
                 lines.append(f"page {page_id:3d}: {self._read_fail_note(page_id)}")
-                if expect_wipe and page_id in (WIPE_EXPECT_ZERO_PAGES | PRESERVED_PAGES):
+                if expect_wipe and page_id in (WIPE_EXPECT_ZERO_PAGES | PRESERVED_PAGES | {PAGE62}):
                     wipe_failed = True
                 continue
 
             verdict = ""
             if expect_wipe:
-                if page_id in WIPE_EXPECT_ZERO_PAGES:
+                if page_id == PAGE62:
+                    ok = page62_wiped(data)
+                    verdict = "wipe-expect [OK]" if ok else "wipe-expect [FAIL]"
+                    wipe_failed = wipe_failed or not ok
+                elif page_id in WIPE_EXPECT_ZERO_PAGES:
                     ok = all(b == 0 for b in data)
                     verdict = "zero-expect [OK]" if ok else "zero-expect [FAIL]"
                     wipe_failed = wipe_failed or not ok
@@ -143,6 +169,10 @@ class EepromPageSweep(CL23Command):
 
 # ── Standalone test ──────────────────────────────────────────────────────────
 if __name__ == "__main__":
+    assert page62_wiped(bytes(16)) and page62_wiped(bytes(4) + b"\x5a" + bytes(11))
+    assert not page62_wiped(bytes(5) + b"\x5a" + bytes(10))      # [5] ship commit tersisa
+    assert not page62_wiped(bytes(4) + b"\x01" + bytes(11))      # [4] bukan 0x00/0x5A
+    assert not page62_wiped(b"\x3f" + bytes(15))                 # cursor OTA tersisa
     import sys as _sys, os as _os
     _sys.path.insert(0, _os.path.join(_os.path.dirname(__file__), "..", "..", "lib"))
     import serial_manager as sm

@@ -467,7 +467,7 @@ class JsonFieldSettingsDialog(TouchPopupMixin, tk.Toplevel):
             self._save_actions.append(_action_file)
 
         # ------------------------------------------------------------------
-        # firmware — Entry readonly + Browse (.bin/.hex), uses flash_dir
+        # firmware — Entry readonly + Browse (.bin/.pkg/.hex), uses flash_dir
         # ------------------------------------------------------------------
         elif ftype == "firmware":
             var = tk.StringVar(value="" if current_val is None else str(current_val))
@@ -495,7 +495,7 @@ class JsonFieldSettingsDialog(TouchPopupMixin, tk.Toplevel):
                     init_dir = _ROOT
                 path = filedialog.askopenfilename(
                     parent=self, title="Pilih firmware",
-                    filetypes=[("Binary", "*.bin *.hex"), ("All", "*.*")],
+                    filetypes=[("Firmware", "*.bin *.pkg *.hex"), ("All", "*.*")],
                     initialdir=init_dir)
                 self.config(cursor="")
                 if path:

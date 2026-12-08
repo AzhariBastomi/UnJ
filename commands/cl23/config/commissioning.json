@@ -191,8 +191,8 @@
     "dev_eui": "434C32332609000D"
   },
   "lora_set_join_eui": {
-    "_doc": "8 bytes hex, sama per batch",
-    "join_eui": "FFFFFFFFFFFFFFFF"
+    "_doc": "8 bytes hex, sama per batch. Client mandate SWM: 0000000000000000",
+    "join_eui": "0000000000000000"
   },
   "lora_set_app_key": {
     "_doc": "16 bytes hex, OTAA",
@@ -210,6 +210,28 @@
     "_doc": "tx_power/data_rate",
     "tx_power": 0,
     "data_rate": 1
+  },
+  "write_image_meta": {
+    "_doc": "Hanya dipakai step write_image_meta (CMD 119, unit hasil flash ST-Link). fw_path = .bin App yang diflash (bertag CRC; mis. Assets/App/release/App_v1.45.0.bin). bl_version kosong = dibaca dari device (cmd 12), atau isi mis. 1.6.1.",
+    "fw_path": "firmware/WaterMeter/App_v1.45.0.bin",
+    "bl_version": "1.6.1"
+  },
+  "get_image_info": {
+    "_doc": "Versi yang diharapkan pada device (paket rilis SWM). Kosongkan = hanya tampilkan.",
+    "app_version": "1.45.0",
+    "bl_version": "1.6.1"
+  },
+  "set_ship_state": {
+    "_doc": "Hanya dipakai step set_ship_state (CMD 118, pasca factory reset). resolution(0=1L,1=10L,2=100L,3=0.1L)/period(submit id 0..7)/timezone/msg_type(0=Unconf,1=Conf,2=Half)/dr 0..5/tx_power 0..7/adr/dev_class(0=A,2=C)/rx1_ms. Isi mengikuti blok user_set_config + lora_* di atas; PERIKSA sebelum dipakai, nilai ini ikut ke customer.",
+    "resolution": 1,
+    "period": 2,
+    "timezone": 7,
+    "msg_type": 1,
+    "dr": 1,
+    "tx_power": 0,
+    "adr": 0,
+    "dev_class": 2,
+    "rx1_ms": 1000
   },
   "user_set_config": {
     "_doc": "counter_res(0=1L,1=10L,2=100L,3=0.1L)/submit_id/timezone/msg_type(0=Unconf,1=Conf,2=Half)/rollover_register(4..8)",
