@@ -63,6 +63,13 @@
       "label": "Get BL Session",
       "command_class": "commands.cl23.bl_get_session.BLGetSession"
     },
+    "bl_idle_check": {
+      "label": "BL Idle Check",
+      "command_class": "commands.cl23.bl_idle_check.BLIdleCheck",
+      "no_retry": true,
+      "timeout_s": 900,
+      "params": {"idle_s": 600}
+    },
     "bl_goto_app": {
       "label": "BL Goto App",
       "command_class": "commands.cl23.bl_goto_app.BLGotoApp"

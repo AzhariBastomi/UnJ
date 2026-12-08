@@ -220,9 +220,10 @@ Syarat: sedang di `development` dan tag versi sudah ada (dari `commit_session.ba
 Kalau `main` punya commit yang tidak ada di `development`, script me-merge `origin/main` ke
 `development` dulu (batal otomatis kalau konflik).
 
-**Dua remote:** `origin` = GitHub pribadi, `gitlab` = GitLab kantor. `push_all.bat` mengirim
-branch aktif + tag ke keduanya. `release_main.bat` juga push ke `gitlab`, tapi `main` GitLab
-hanya di-update kalau riwayatnya nyambung (saat ini beda, jadi dilewati).
+**Dua remote:** `origin` = GitHub pribadi, `gitlab` = GitLab kantor. **Tag hanya dipush ke
+GitHub (`origin`), tidak pernah ke `gitlab`.** `push_all.bat` mengirim branch aktif + tag ke
+`origin`, dan branch saja ke `gitlab`. `release_main.bat` juga push ke `gitlab` (tanpa tag), tapi
+`main` GitLab hanya di-update kalau riwayatnya nyambung (saat ini beda, jadi dilewati).
 
 (Kalau suatu saat kerja tim: pakai PR `development` → `main` dengan *merge commit*.)
 

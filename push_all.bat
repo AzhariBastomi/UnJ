@@ -2,8 +2,9 @@
 cd /d %~dp0
 
 :: ============================================================
-::  push_all.bat - kirim branch aktif + tag ke GitHub (origin)
-::  dan GitLab (gitlab). Tanpa --force, tanpa commit.
+::  push_all.bat - kirim branch aktif + tag ke GitHub (origin),
+::  dan branch aktif SAJA (tanpa tag) ke GitLab (gitlab).
+::  Tanpa --force, tanpa commit.
 ::  Dijalankan oleh user, tidak pernah oleh Claude.
 :: ============================================================
 
@@ -16,7 +17,7 @@ if "%BR%"=="main" ( echo BERHENTI: jangan push main dari sini, pakai release_mai
 echo Branch: %BR%
 git status -sb | findstr /b "##"
 echo.
-set /p OK=Push %BR% ke origin dan gitlab? [y/N]: 
+set /p OK=Push %BR% ke origin (+tag) dan gitlab (tanpa tag)? [y/N]: 
 if /i not "%OK%"=="y" ( echo Dibatalkan. & goto :end )
 
 set "FAIL="
@@ -27,7 +28,7 @@ if errorlevel 1 set "FAIL=%FAIL% origin"
 
 echo.
 echo --- GitLab (gitlab) ---
-git push --follow-tags gitlab %BR%
+git push gitlab %BR%
 if errorlevel 1 set "FAIL=%FAIL% gitlab"
 
 echo.

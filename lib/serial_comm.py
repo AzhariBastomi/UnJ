@@ -202,7 +202,7 @@ class CL23Parser(BaseParser):
     EOT_IRDA_OFF  = b"\xfe"   # EOT alternatif (balasan IRDA_DISABLE) — lihat SWM Serials.receive()
     # Balasan 1 byte untuk request yang ditolak (bukan frame): len / CRC / cmd id salah
     BARE_REFUSALS = {b"\xe2": "NAK 0xE2 (LEN salah)", b"\xe4": "NAK 0xE4 (CRC salah)",
-                     b"\xe5": "NAK 0xE5 (command tidak dikenal firmware)"}
+                     b"\xe5": "NAK 0xE5 (command tidak dikenal firmware; untuk command App = unit masih di Bootloader, tulis ulang App region lewat OTA, jangan kirim 107)"}
     HEADER_PREFIX = b"\x01\x0f"
 
     # Nama command CL23 untuk log TX yang lebih informatif

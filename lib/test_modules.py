@@ -35,6 +35,7 @@ class TestItem:
     popup_extra_fn:   object = field(default=None)      # callable(popup, detail_text, scale) -> None — widget tambahan di detail popup
     expect:      dict = field(default_factory=dict)    # {label: value} — hanya dicek saat Start sequence
     no_retry:    bool = field(default=False)           # True = skip outer retry
+    timeout_s:   float = field(default=None)            # batas waktu step di Start sequence (detik); None = default config
     test_type:   TestType = field(default=TestType.AUTO, init=False)
     result:      TestResult = field(default=TestResult.PENDING, init=False)
     last_error:  str = field(default="", init=False)

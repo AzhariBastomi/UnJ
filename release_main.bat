@@ -14,7 +14,8 @@ cd /d %~dp0
 ::    - kalau main punya commit yang tidak ada di development, script
 ::      me-merge origin/main ke development dulu (batal otomatis bila konflik)
 ::
-::  Push ke GitHub (origin) lalu GitLab (gitlab), setelah konfirmasi y.
+::  Push ke GitHub (origin, termasuk tag) lalu GitLab (gitlab, TANPA tag),
+::  setelah konfirmasi y.
 ::  main GitLab hanya di-update kalau riwayatnya nyambung.
 ::  Script ini PUSH. Dijalankan oleh user,
 ::  tidak pernah oleh Claude.
@@ -62,7 +63,7 @@ if defined SYNC echo    git merge origin/main   (main punya commit baru, disinkr
 echo    git push origin development
 echo    git push origin development:main
 echo    git push origin %TAG%
-echo    lalu ke GitLab: push development + tag (main GitLab dilewati bila riwayatnya beda)
+echo    lalu ke GitLab: push development saja, tanpa tag (main GitLab dilewati bila riwayatnya beda)
 echo.
 set /p OK=Lanjut rilis %TAG% ke main? [y/N]: 
 if /i not "%OK%"=="y" ( echo Dibatalkan. & goto :end )
@@ -92,7 +93,6 @@ if errorlevel 1 (
 ) else (
     git push gitlab development:main || goto :fail
 )
-git push gitlab %TAG% || goto :fail
 
 :done
 echo.

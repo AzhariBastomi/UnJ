@@ -769,7 +769,8 @@ class CL23GenericTestSource(JsonTestSource):
                   command=f"{cmd_prefix}_{name.upper()}",
                   description=desc, run_fn=_run_fn,
                   validate_fn=_validate_fn if _validate_spec else None,
-                  no_retry=entry.get("no_retry", False))
+                  no_retry=entry.get("no_retry", False),
+                  timeout_s=entry.get("timeout_s"))
 
         if ttype == "progress":
             kw.update(steps=entry.get("steps", 50), step_ms=entry.get("step_ms", 200))

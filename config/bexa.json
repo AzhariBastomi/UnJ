@@ -13,7 +13,7 @@
     }]
   },
   "device_name": "BEXA",
-  "port_windows": "COM4",
+  "port_windows": "COM99",
   "port_linux": "/dev/rfcomm0",
   "baudrate": 921600
 }

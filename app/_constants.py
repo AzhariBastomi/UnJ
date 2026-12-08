@@ -1,3 +1,3 @@
 """Konstanta bersama yang dipakai beberapa mixin."""
 
-APP_VERSION = "2.3.0"
+APP_VERSION = "2.4.0"

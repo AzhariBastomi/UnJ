@@ -15,6 +15,7 @@ if _LIB not in sys.path:
 
 import json
 from test_modules import TestResult
+from test_log import log_step
 import test_loader
 
 log = logging.getLogger("controller")
@@ -29,6 +30,7 @@ class TestController:
         self._stop_event  = threading.Event()
         self._wf          = self._load_workflow()
         self._uploader    = None   # UploaderBase instance, set by App
+        self.project_fn   = lambda: None   # callable() -> nama test point (project), diisi App untuk test log
 
         # Factory/Strategy registry — dipilih berdasar item.type_key, bukan
         # if/elif per TestType. Dipakai hanya untuk item TANPA run_fn (mis.
@@ -115,6 +117,7 @@ class TestController:
         retry_delay = self._retry_delay
 
         def _try_once():
+            t_try = time.monotonic()
             try:
                 resp = item.run_fn()
             except Exception as e:
@@ -128,6 +131,8 @@ class TestController:
             is_ok  = resp.upper() == "OK" or resp.upper().startswith("OK:")
             ok_msg = resp[3:].strip() if resp.upper().startswith("OK:") else ""
             error  = resp.split(":", 1)[1].strip() if not is_ok and ":" in resp else ""
+            log_step(self.project_fn(), item.title, getattr(item, "command", ""), is_ok,
+                     int((time.monotonic() - t_try) * 1000), resp)
             return is_ok, error, ok_msg
 
         def worker():

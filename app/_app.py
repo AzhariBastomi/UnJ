@@ -61,6 +61,7 @@ class App(BuildMixin, RunMixin, DbMixin, StateMixin, SettingsMixin, TestMgmtMixi
         self._project      : "str | None"   = None
 
         self._controller     = TestController()
+        self._controller.project_fn = lambda: self._project
         self._keepalive      = KeepaliveManager()
         self._debug_consoles = DebugConsoleManager(self, on_change=self._update_debug_btn)
         self._task_store     = TaskStore()

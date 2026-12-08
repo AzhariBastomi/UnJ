@@ -4,6 +4,22 @@ Semua perubahan dicatat di sini, entri terbaru di atas (lihat CLAUDE.md aturan 5
 Riwayat sebelum v1.9.0 ada di `git log` — pesan commit v1.2.0–v1.8.1 terpotong di
 tanda `->` karena bug `.bat` lama.
 
+## v2.4.0 — 2026-12-08
+
+MINOR: suite baru untuk verifikasi fix false GAGAL serial (device 1.45.0) + bugfix koneksi ch340.
+
+- push_all.bat dan release_main.bat: push ke GitLab tidak lagi membawa tag (hapus --follow-tags dan git push gitlab tag); tag hanya ke GitHub (origin). Aturan dicatat di CLAUDE.md bagian Dua remote.
+- commands/cl23/config/cl23_identity_check.feature: suite baru (get_version, dev_info, factory_outgoing_reset, dev_info_post, eeprom_page_sweep) untuk memeriksa Init Status bit serial sebelum dan sesudah SCP 109; get_version di depan memastikan App hidup (0xE5 = masih di Bootloader).
+- commands/cl23/bl_idle_check.py: step baru BLIdleCheck (RST-03). Baca cmd 108, idle idle_s detik (default 600) dengan keepalive PING di-pause, baca lagi; NG bila session_counter atau live_session_counter naik. Read-only; punya self-check untuk logika penilaian.
+- commands/cl23/config/cl23_bl_idle_check.feature: suite baru, 3 putaran bl_idle_check (sekitar 30 menit).
+- commands/cl23/config/_steps.json: step bl_idle_check (no_retry, timeout_s 900, idle_s 600).
+- lib/test_modules.py dan lib/loaders/cl23.py: field timeout_s per step (dibaca TestController, sebelumnya tidak pernah terisi) supaya step panjang tidak dipaksa lanjut di batas default 600 detik.
+- lib/test_log.py: modul baru, log tiap eksekusi step (test point, nama test, command, OK atau NG, durasi, balasan lengkap) ke console dan ke logs/test_YYYY-MM-DD.log (ter-ignore lewat *.log). Gagal menulis log tidak menggagalkan test.
+- controllers/test_controller.py dan app/_app.py: _try_once memanggil log_step (tiap retry tercatat); App mengisi controller.project_fn dengan nama project aktif.
+- config/bexa.json: port_windows fallback BEXA diganti COM4 -> COM99 (placeholder). serial_manager._resolve_port melewati port tetap milik koneksi lain, jadi CH340 yang kebetulan dapat COM4 dilaporkan NG. BEXA tetap dicari lewat nama device; isi port aslinya lewat dialog BEXA Settings.
+- lib/serial_comm.py: pesan NAK 0xE5 kini menyebut unit masih di Bootloader dan perlu tulis ulang App region (SWM device_flows_sop.md bagian 11); sebelumnya hanya 'command tidak dikenal'.
+- app/_constants.py: APP_VERSION 2.3.0 -> 2.4.0.
+
 ## v2.3.0 — 2026-12-07
 
 MINOR: sinkron ulang dengan SWM_Test_Scripts (App v1.45.0 / Bootloader v1.6.1; sebelumnya v1.41.0 / v1.5.0).
