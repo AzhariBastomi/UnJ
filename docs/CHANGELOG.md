@@ -4,6 +4,12 @@ Semua perubahan dicatat di sini, entri terbaru di atas (lihat CLAUDE.md aturan 5
 Riwayat sebelum v1.9.0 ada di `git log` — pesan commit v1.2.0–v1.8.1 terpotong di
 tanda `->` karena bug `.bat` lama.
 
+## Belum dirilis
+
+- commands/cl23/config/cl23_bl_idle_flow.feature: suite baru RST-03 sekali klik (app_goto_bl, bl_get_session, bl_idle_check x3, bl_goto_app); masuk Bootloader otomatis dan kembali ke App di akhir. Total sekitar 31 menit.
+- commands/cl23/config/cl23_bl_idle_check.feature: dihapus, digantikan cl23_bl_idle_flow.feature.
+- controllers/keepalive.py dan app/_build_mixin.py: LED keepalive jadi oranye saat PING di-pause (sebelumnya tertahan hijau dari ping terakhir, menyesatkan saat bl_idle_check).
+
 ## v2.4.0 — 2026-12-08
 
 MINOR: suite baru untuk verifikasi fix false GAGAL serial (device 1.45.0) + bugfix koneksi ch340.

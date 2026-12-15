@@ -181,7 +181,7 @@ class BuildMixin:
         self._ka_led.pack(side="right", padx=(0, 2))
 
         def _on_ka_status(ok: bool):
-            color = "#2ecc71" if ok else "#e74c3c"
+            color = "#f39c12" if ok is None else ("#2ecc71" if ok else "#e74c3c")
             self.after(0, lambda: self._ka_led.config(fg=color))
 
         self._keepalive.set_status_callback(_on_ka_status)

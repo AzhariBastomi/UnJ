@@ -194,6 +194,8 @@ class KeepaliveManager:
             # Skip ping jika sedang di-pause (misal saat OTA berlangsung)
             if _PAUSE_EVT.is_set():
                 _wait = self.interval
+                if self._status_cb:
+                    self._status_cb(None)   # None = di-pause (LED oranye)
                 continue
 
             # Hold _PING_LOCK selama ping berlangsung.
