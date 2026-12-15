@@ -84,6 +84,13 @@ class BLGetSession(CL23Command):
 
     TIMEOUT = 3.0
 
+    def __init__(self, conn=None, timeout=None, params=None):
+        super().__init__(conn, timeout)
+        p = params or {}
+        # UI-12: panjang payload dan responder yang diharapkan (App 18 B, Bootloader 21 B)
+        self._expect_len = p.get("expect_len")
+        self._expect_image = p.get("expect_image")
+
     @staticmethod
     def fmt_duration(ms: int) -> str:
         """Format milidetik jadi '1h 2m 3s 456ms'."""
@@ -112,6 +119,13 @@ class BLGetSession(CL23Command):
             )
 
         d = result.payload
+
+        if self._expect_len and len(d) != int(self._expect_len):
+            return f"NG:payload {len(d)} byte, seharusnya {self._expect_len} byte. isi: {d.hex(' ')}"
+        if self._expect_image:
+            img = IMAGE_NAMES.get(d[_PAYLOAD_LEN]) if len(d) > _PAYLOAD_LEN else None
+            if img != self._expect_image:
+                return f"NG:responder {img}, seharusnya {self._expect_image}. isi: {d.hex(' ')}"
 
         # Deteksi firmware generasi lama (BL_GET_UPTIME, payload PERSIS 20 byte).
         # Bukan >=20: payload BL_GET_SESSION dari bootloader baru (image+live_counter)

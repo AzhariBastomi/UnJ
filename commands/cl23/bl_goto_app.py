@@ -29,12 +29,22 @@ class BLGotoApp(CL23Command):
     # Jump/soft reset — jangan dikirim ulang otomatis kalau balasan hilang.
     RETRIES = 1
 
+    def __init__(self, conn=None, timeout=None, params=None):
+        super().__init__(conn, timeout)
+        p = params or {}
+        # skip_gate: HANYA untuk alur yang masuk BL dari App yang sedang jalan (SCP 5) tanpa SET_RDY/erase.
+        # App terbukti valid (ia yang menjawab), jadi kursor ff ff + size terisi (mis. sesudah SCP 109) bukan OTA terpotong.
+        # Validasi image tetap dilakukan device (NAK bila tidak lulus).
+        self._skip_gate = bool(p.get("skip_gate", False))
+
     def execute(self) -> str:
         # ── Jump gate ──────────────────────────────────────────────────────
         # Query OTA progress dulu. Kalau image belum selesai, tolak jump
         # agar device tidak bootloop ke app yang tidak valid.
-        prog = self.xfer(CmdId.BL_GET_OTA_PROGRESS, timeout=2.0, retries=3)
-        if prog.valid and len(prog.payload) >= 10:
+        prog = None if self._skip_gate else self.xfer(CmdId.BL_GET_OTA_PROGRESS, timeout=2.0, retries=3)
+        if self._skip_gate:
+            _log.warning("  [BLGotoApp] jump gate DILEWATI (skip_gate) - validasi image oleh device")
+        elif prog.valid and len(prog.payload) >= 10:
             p        = prog.payload
             dev_size = int.from_bytes(p[0:4], "little")
             dev_last = int.from_bytes(p[8:10], "little")
