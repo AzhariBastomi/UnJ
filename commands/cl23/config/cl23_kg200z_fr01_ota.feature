@@ -12,10 +12,10 @@ Feature: CL23 KG200Z FR-01 OTA
     Given get_version: Catat versi App/BL, harus App
     And bl_unlock: Kirim BL_GOTO_APP 5x (semua NAK = normal) untuk membuka guard OTA Bootloader
     And write_fw_interrupt: Transfer image BL lalu putus sengaja setelah 8 frame - cursor resume tersimpan
-    And eeprom_dump_p62 => eeprom_dump_p62_putus: Page 62 sebelum reset - cursor berisi frame terakhir (BUKAN ff ff)
+    And eeprom_dump_p62_cursor_set: Page 62 sebelum reset - kursor harus berisi frame terakhir (NG kalau masih ff ff = transfer tidak jalan)
     And factory_outgoing_reset: Reset operasional (SCP 109) - resume lama harus terhapus
     And dev_info: Unit harus menjawab sebagai App setelah reset
-    And eeprom_dump_p62 => eeprom_dump_p62_after: Page 62 harus diawali ff ff (BOOT_OTA_NO_FRAME)
+    And eeprom_dump_p62_sentinel => eeprom_dump_p62_after: Page 62 harus diawali ff ff (BOOT_OTA_NO_FRAME), NG kalau tidak
     And eeprom_page_sweep: Sweep pasca reset - page wipe 0x00, page 62 sentinel OK
     Then get_version => get_version_after: Unit tetap App, bukan terparkir di bootloader
 

@@ -70,9 +70,24 @@
       "timeout_s": 900,
       "params": {"idle_s": 600}
     },
+    "bl_get_session_bl": {
+      "label": "Get BL Session (Bootloader, 21 B)",
+      "command_class": "commands.cl23.bl_get_session.BLGetSession",
+      "params": {"expect_len": 21, "expect_image": "BOOTLOADER"}
+    },
+    "bl_get_session_app": {
+      "label": "Get BL Session (App, 18 B)",
+      "command_class": "commands.cl23.bl_get_session.BLGetSession",
+      "params": {"expect_len": 18, "expect_image": "APP"}
+    },
     "bl_goto_app": {
       "label": "BL Goto App",
       "command_class": "commands.cl23.bl_goto_app.BLGotoApp"
+    },
+    "bl_goto_app_trusted": {
+      "label": "BL Goto App (App dari SCP 5, gate dilewati)",
+      "command_class": "commands.cl23.bl_goto_app.BLGotoApp",
+      "params": {"skip_gate": true}
     },
     "bl_goto_app_bl": {
       "label": "Activate Bootloader",
@@ -122,6 +137,21 @@
       "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
       "params": {"page": 0}
     },
+    "eeprom_dump_p16": {
+      "label": "EEPROM Page 16",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 16}
+    },
+    "eeprom_dump_p16_nonzero": {
+      "label": "EEPROM Page 16 (harus berisi data)",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 16, "expect_data": "nonzero"}
+    },
+    "eeprom_dump_p16_zero": {
+      "label": "EEPROM Page 16 (harus nol)",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 16, "expect_data": "zero"}
+    },
     "eeprom_dump_p23": {
       "label": "EEPROM Page 23",
       "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
@@ -156,6 +186,16 @@
       "label": "EEPROM Page 62",
       "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
       "params": {"page": 62}
+    },
+    "eeprom_dump_p62_cursor_set": {
+      "label": "EEPROM Page 62 (kursor terisi)",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 62, "expect_cursor": "set"}
+    },
+    "eeprom_dump_p62_sentinel": {
+      "label": "EEPROM Page 62 (kursor ff ff)",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 62, "expect_cursor": "sentinel"}
     },
     "eeprom_dump_p63": {
       "label": "EEPROM Page 63",
@@ -291,6 +331,26 @@
         "join_eui": 16
       }
     },
+    "lora_set_join_eui_seed": {
+      "label": "Set JoinEUI (seed non-default)",
+      "command_class": "commands.cl23.lora_set_join_eui.LoraSetJoinEui",
+      "params": {"join_eui": "0102030405060708"}
+    },
+    "eeprom_dump_p62_meta": {
+      "label": "EEPROM Page 62 (byte 6 harus 0x5A)",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 62, "expect_meta_committed": true}
+    },
+    "eeprom_dump_p63_join_set": {
+      "label": "EEPROM Page 63 (JoinEUI harus terisi)",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 63, "expect_eui": "join_set"}
+    },
+    "eeprom_dump_p63_join_default": {
+      "label": "EEPROM Page 63 (JoinEUI default, DevEUI tetap)",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 63, "expect_eui": "join_default"}
+    },
     "lora_set_join_mode": {
       "label": "Set Join Mode",
       "command_class": "commands.cl23.lora_set_join_mode.LoraSetJoinMode",
@@ -419,6 +479,28 @@
     "verify_ship_state": {
       "label": "Verify Ship State",
       "command_class": "commands.cl23.verify_ship_state.VerifyShipState"
+    },
+    "verify_ship_state_live": {
+      "label": "Verify Ship State (live MAC)",
+      "command_class": "commands.cl23.verify_ship_state.VerifyShipState",
+      "params": {"live": true}
+    },
+    "expect_ack_set_dev_class": {
+      "label": "Tulis Dev Class (harus ACK)",
+      "command_class": "commands.cl23.expect_resp.ExpectResp",
+      "no_retry": true,
+      "params": {"cmd": "SET_DEV_CLASS", "payload": "00", "expect": "ack"}
+    },
+    "expect_nak_set_dev_class": {
+      "label": "Tulis Dev Class (harus NAK)",
+      "command_class": "commands.cl23.expect_resp.ExpectResp",
+      "no_retry": true,
+      "params": {"cmd": "SET_DEV_CLASS", "payload": "00", "expect": "nak"}
+    },
+    "get_image_info_file": {
+      "label": "Get Image Info (cocokkan dengan file OTA)",
+      "command_class": "commands.cl23.get_image_info.GetImageInfo",
+      "params": {"expect_file": true}
     },
     "profiling_get_data": {
       "label": "Get Profiling",

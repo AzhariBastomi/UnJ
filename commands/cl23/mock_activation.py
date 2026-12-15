@@ -30,19 +30,19 @@ class MockActivation(CL23Command):
     def execute(self) -> str:
         # Step 1: sync RTC
         r = RtcSetTime(conn=self._conn).execute()
-        if r != "OK":
+        if not r.startswith("OK"):
             return f"NG:RtcSetTime {r}"
 
         # Step 2: set user config
         r = UserSetConfig(conn=self._conn).execute()
-        if r != "OK":
+        if not r.startswith("OK"):
             return f"NG:UserSetConfig {r}"
 
         # Step 3: poll DevGetInfo
         get_info = DevGetInfo(conn=self._conn)
         for attempt in range(1, self.MAX_RETRIES + 1):
             r = get_info.execute()
-            if r != "OK":
+            if not r.startswith("OK"):
                 return f"NG:DevGetInfo {r}"
 
             # Pakai flag hasil parse DevGetInfo (sesuai layout payload). Dulu index

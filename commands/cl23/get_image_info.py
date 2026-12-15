@@ -11,6 +11,7 @@ Referensi: SWM_Test_Scripts/Src/ScpProbe.py print_image_info(),
            docs/device_flows_sop.md §7.4
 """
 import logging
+import os
 _log = logging.getLogger(__name__)
 try:
     from commands.cl23.base import CL23Command, CmdId
@@ -45,6 +46,43 @@ class GetImageInfo(CL23Command):
         p = params or {}
         self._app_version = p.get("app_version")
         self._bl_version = p.get("bl_version")
+        # OTA App: bandingkan size+CRC App yang dilaporkan unit (SCP 121) dengan file yang baru di-OTA.
+        # fw_path/region diisi otomatis oleh loader suite OTA. Hanya region App (BL: tag/size beda format).
+        self._expect_file = bool(p.get("expect_file", False))
+        self._fw_path = p.get("fw_path") or ""
+        self._region = str(p.get("region", "app")).lower()
+
+    def _check_file(self, app: dict, bl: dict, text: str) -> "str | None":
+        if self._region != "app":
+            return f"NG:expect_file hanya untuk region App (region={self._region})"
+        if not self._fw_path or not os.path.isfile(self._fw_path):
+            return f"NG:expect_file: file firmware tidak ditemukan ({self._fw_path!r})"
+        from commands.cl23.bl_tools import read_fw
+        from crccheck.crc import Crc32Mpeg2
+        try:
+            data = read_fw(self._fw_path, "app")
+        except ValueError as e:
+            return str(e)
+        size, crc = len(data), Crc32Mpeg2.calc(data)
+        self._file_note = f"File {os.path.basename(self._fw_path)}: {size} B, CRC 0x{crc:08X}"
+        if app["size"] == 0 and app["crc"] == 0:
+            return f"NG:unit melaporkan App 0/0 (metadata belum di-commit), file {size} B CRC 0x{crc:08X}\n{text}"
+        if app["size"] == size and app["crc"] == crc:
+            return None
+        # File gabungan (BL 32 KiB + App, mis. *_joined.bin): region App di unit = ekor file, BL = 32 KiB pertama.
+        n = app["size"]
+        if 0 < n < size and Crc32Mpeg2.calc(data[-n:]) == app["crc"]:
+            head = data[:size - n]
+            note = f"File gabungan (BL {len(head)} B + App {n} B): bagian App cocok dengan unit"
+            if len(head) == bl["size"]:
+                tag = int.from_bytes(head[-4:], "little")
+                if tag != bl["crc"]:
+                    return (f"NG:App cocok, tapi tag BL beda - unit 0x{bl['crc']:08X}, file 0x{tag:08X}\n{text}")
+                note += f", tag BL 0x{tag:08X} cocok"
+            self._file_note = note
+            return None
+        return (f"NG:App di unit TIDAK sama dengan file - unit {app['size']} B CRC 0x{app['crc']:08X}, "
+                f"file {size} B CRC 0x{crc:08X}\n{text}")
 
     def execute(self) -> str:
         result = self.xfer(CmdId.GET_IMAGE_INFO)
@@ -58,6 +96,11 @@ class GetImageInfo(CL23Command):
                                 ("Bootloader", self._bl_version, i["bl"]["version"])):
             if want and str(want).lstrip("v") != got:
                 return f"NG:{name} v{got} != v{str(want).lstrip('v')}\n{text}"
+        if self._expect_file:
+            err = self._check_file(i["app"], i["bl"], text)
+            if err:
+                return err
+            text += f"\n{self._file_note}"
         _log.debug("  %s", text.replace("\n", " | "))
         return f"OK:{text}"
 

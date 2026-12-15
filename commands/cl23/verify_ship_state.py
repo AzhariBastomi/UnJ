@@ -57,6 +57,23 @@ def compare(user_d: bytes, radio_page: bytes, exp: dict) -> tuple:
     return bad, [], ok
 
 
+def compare_live(d: bytes, exp: dict) -> tuple:
+    """Nilai LIVE MAC dari GET_LORA_DATA (hanya valid setelah boot/join). Return (bad, skipped, ok)."""
+    if len(d) < 58:
+        return [f"GET_LORA_DATA terlalu pendek ({len(d)} B)"], [], []
+    got = {"tx_power": d[54], "dr": d[55], "rx1_ms": d[56] * 1000, "adr": d[57]}
+    bad, skip, ok = [], [], []
+    for k, v in got.items():
+        raw = d[{"tx_power": 54, "dr": 55, "rx1_ms": 56, "adr": 57}[k]]
+        if raw == 0xFF:
+            skip.append(k)          # MAC belum siap
+        elif v == int(exp[k]):
+            ok.append(k)
+        else:
+            bad.append(f"{k}: live={v} tulis={int(exp[k])}")
+    return bad, skip, ok
+
+
 class VerifyShipState(CL23Command):
 
     def __init__(self, conn=None, timeout=None, params=None):
@@ -78,6 +95,17 @@ class VerifyShipState(CL23Command):
         miss = [k for k in _KEYS if exp.get(k) is None]
         if miss:
             return f"NG:nilai ship state tidak lengkap: {', '.join(miss)}"
+        if self._p.get("live"):
+            lv = self.xfer(CmdId.GET_LORA_DATA)
+            if not lv.valid:
+                return f"NG:GET_LORA_DATA {lv.error}"
+            bad, skip, ok = compare_live(lv.payload, exp)
+            note = f" (dilewati, MAC belum siap: {', '.join(skip)})" if skip else ""
+            if bad:
+                return "NG:nilai live MAC tidak mengikuti ship state setelah boot - " + "; ".join(bad) + note
+            if not ok:
+                return "NG:semua nilai live 0xFF - MAC belum siap, tidak ada yang bisa diverifikasi"
+            return f"OK:live MAC sesuai ship state ({', '.join(ok)}){note}"
         u = self.xfer(CmdId.USR_GET_CONFIG)
         if not u.valid:
             return f"NG:USR_GET_CONFIG {u.error}"
@@ -110,4 +138,10 @@ if __name__ == "__main__":
     page3 = bytearray(page); page3[10] = 0x00
     assert "adr: unit=0x00 tulis=0" in compare(bytes(user), bytes(page3), exp)[0][0]
     assert compare(b"\x00" * 5, bytes(page), exp)[0] and compare(bytes(user), b"\x00" * 4, exp)[0]
+    live = bytearray(58); live[54] = 0; live[55] = 1; live[56] = 1; live[57] = 0
+    assert compare_live(bytes(live), exp)[0] == [] and len(compare_live(bytes(live), exp)[2]) == 4
+    live[55] = 0; live[56] = 5; live[57] = 1      # bench: nilai default, belum ikut ship state
+    assert len(compare_live(bytes(live), exp)[0]) == 3
+    live[54] = live[55] = live[56] = live[57] = 0xFF
+    assert compare_live(bytes(live), exp)[2] == [] and len(compare_live(bytes(live), exp)[1]) == 4
     print("verify_ship_state self-check OK")

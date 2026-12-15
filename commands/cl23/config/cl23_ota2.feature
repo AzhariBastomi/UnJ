@@ -14,3 +14,6 @@ Feature: CL23 OTA v2
     And bl_goto_app_ota => bl_goto_app: Perintahkan bootloader lompat ke App (BL_GOTO_APP)
     And get_version: Baca versi App dan Bootloader
     And get_id: Baca Device ID dari memori - validasi set_id
+    And get_build_info: Baca board rev dan jenis image (factory / release-debug) sesudah OTA - butuh firmware App yang punya perintah ini
+    And get_image_info_file: Cocokkan size + CRC App yang dilaporkan unit (SCP 121) dengan file yang baru di-OTA (butuh firmware App yang punya cmd 121)
+    And eeprom_dump_p62_meta: Baca langsung EEPROM page 62 - byte [6] harus 0x5A sesudah OTA App (OTA-01: image meta ter-commit)

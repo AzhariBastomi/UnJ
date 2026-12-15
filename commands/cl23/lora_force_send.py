@@ -25,6 +25,8 @@ class LoraForceSend(CL23Command):
     def execute(self) -> str:
         result = self.xfer(CmdId.FORCE_SEND_LORA, timeout=10.0)
         if not result.valid and result.error != "ACK":
+            if "NAK" in str(result.error).upper():
+                return "NG:NAK (0x0F) - device sedang dalam sesi LoRaWAN, coba lagi setelah selesai"
             return f"NG:{result.error}"
 
         status = result.payload[0] if result.payload else self._ACK

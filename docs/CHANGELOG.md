@@ -10,6 +10,20 @@ MINOR: sinkron ulang dengan SWM_Test_Scripts (App/BL v2.0.0, bootloader split; s
 Detail dan keputusan terbuka: docs/CL23_SWM_Sync_2026-12-15.md. Belum diuji di device fisik.
 
 - commands/cl23/verify_ship_state.py (baru), config/_steps.json, cl23_ship_state.feature: pasangan GET untuk set_ship_state - baca ulang USR_GET_CONFIG + EEPROM page 57 (tx_power, dr, rx1, ADR, class) dan bandingkan dengan nilai yang ditulis. GET_LORA_DATA hanya info (nilai live MAC baru berubah setelah boot/join).
+- commands/cl23/eeprom_page_sweep.py, _steps.json, cl23_kg200z_fr01_ota.feature: param expect_cursor (set/sentinel) untuk dump page 62; step "putus" kini NG kalau kursor OTA masih ff ff (transfer tidak jalan), step "after" NG kalau bukan ff ff.
+- commands/cl23/config/cl23_kg200z_fr01.feature: suite FR-01 kini 16 step - tambah get_chip_id (FR01-09) dan snapshot page 56/58/59/63 sebelum reset + dump 56/63 sesudahnya (FR01-04; perbandingan manual, belum otomatis).
+- commands/cl23/config/cl23_kg200z_ship_state_reboot.feature (baru), verify_ship_state.py, _steps.json: suite "CL23 KG200Z Ship State Reboot" (10 step): SCP 109, baseline page 57, SCP 118, verifikasi EEPROM, power cycle, verifikasi ulang, lalu nilai LIVE MAC (GET_LORA_DATA) via verify_ship_state param live=true (step verify_ship_state_live).
+- commands/cl23/config/lora_force_send.py (NAK 0x0F -> pesan sesi LoRaWAN aktif, CMD-22), _steps.json.
+- commands/cl23/expect_resp.py (baru), config/cl23_kg200z_provisioning_guard.feature (baru), _steps.json: suite "Provisioning Guard" (PROV-16 sisi firmware, alur aktivasi seperti Join 2 tanpa mock_activation) - tulis provisioning harus NAK saat sesi LoRaWAN aktif, ACK saat nonaktif; step expect_ack/nak_set_dev_class.
+- commands/cl23/mock_activation.py: perbaikan bug - RtcSetTime/UserSetConfig/DevGetInfo membalas "OK:<detail>" tapi dicek `!= "OK"`, jadi step selalu NG di langkah RTC. Sekarang `startswith("OK")`.
+- commands/cl23/get_image_info.py (param expect_file), _steps.json (get_image_info_file), config/cl23_ota2.feature: suite OTA2 kini diakhiri get_build_info lalu get_image_info_file yang membandingkan size+CRC App dari SCP 121 dengan file yang baru di-OTA (NG kalau 0/0 atau beda). Butuh App firmware dengan cmd 121.
+- commands/cl23/eeprom_page_sweep.py (param expect_data zero|nonzero), _steps.json (eeprom_dump_p16*), cl23_kg200z_history_clear.feature: seed Des 2026 mendarat di EEPROM page 16 (slot 2 = bulan 3/6/9/12), bukan page 0; suite kini cek page 16 berisi data sebelum clear dan nol sesudahnya (#244/#245).
+- commands/cl23/config/cl23_kg200z_fr01_eui.feature (baru, 6 step), eeprom_page_sweep.py (param expect_eui), _steps.json (lora_set_join_eui_seed, eeprom_dump_p63_join_set/_join_default): SCP 109 mempertahankan DevEUI (page 63 byte 0..7) tetapi JoinEUI (byte 8..15) kembali ke default; sebelumnya tidak teruji karena JoinEUI unit sudah nol (LIFE-21, #240).
+- commands/cl23/config/cl23_kg200z_bl_session.feature (UI-12, 6 step), cl23_kg200z_cmd9_eui.feature (#232, 5 step), cl23_kg200z_lora_sentinel.feature (CMD-22 eksploratif, 5 step), bl_get_session.py (params expect_len/expect_image), _steps.json (bl_get_session_bl/_app).
+- commands/cl23/bl_goto_app.py (param skip_gate), _steps.json (bl_goto_app_trusted), cl23_kg200z_bl_session.feature: sesudah SCP 109 kursor OTA = ff ff sedangkan size tetap terisi, sehingga gate jig menolak lompat ke App (REFUSE "frame 0/225") padahal App utuh; suite BL Session memakai step tanpa gate karena unit masuk BL dari App yang sedang jalan.
+- commands/cl23/config/cl23_bl_idle_flow.feature: DIHAPUS (tidak dipakai). Step bl_idle_check dan bl_idle_check.py tetap ada.
+- commands/cl23/eeprom_page_sweep.py (param expect_meta_committed), _steps.json (eeprom_dump_p62_meta), cl23_ota2.feature: step akhir baca page 62 byte[6] = 0x5A sesudah OTA App (OTA-01); sebelumnya hanya disimpulkan dari gate SCP 121.
+- commands/cl23/config/cl23_image_check.feature: DIHAPUS - fungsinya (build info + image info) kini ada di akhir suite OTA2.
 - app/_registrations.py, _build_mixin.py, _settings_mixin.py, _test_mgmt_mixin.py, ui/dialogs/add_test.py: prefix cl23_kg200z_fr01_ota ditambahkan ke daftar suite OTA, sehingga tombol 'OTA Settings' (bukan 'Commissioning') muncul untuk suite FR-01 OTA.
 - commands/cl23/get_chip_id.py (baru), config/_steps.json: step get_chip_id (cmd 30, 2 byte alamat EEPROM + NOR id; harus a000 di build App).
 - commands/cl23/config/cl23_kg200z_power_cycle.feature (baru), _steps.json power_cycle: uji FR01-03 - popup countdown LEPAS lalu PASANG power setelah SCP 109, lalu cek App + page 62 ff ff.
@@ -36,6 +50,7 @@ Sebelumnya (commit 1b4e7d4, belum dirilis saat itu, ikut rilis ini):
 - commands/cl23/config/cl23_bl_idle_flow.feature: suite baru RST-03 sekali klik (app_goto_bl, bl_get_session, bl_idle_check x3, bl_goto_app); masuk Bootloader otomatis dan kembali ke App di akhir. Total sekitar 31 menit.
 - commands/cl23/config/cl23_bl_idle_check.feature: dihapus, digantikan cl23_bl_idle_flow.feature.
 - controllers/keepalive.py dan app/_build_mixin.py: LED keepalive jadi oranye saat PING di-pause (sebelumnya tertahan hijau dari ping terakhir, menyesatkan saat bl_idle_check).
+- docs/reports/trello/ (baru, 10 laporan + README.md): laporan QA per kartu SWM-CL23 (2 Done, 8 Testing) - hasil jig/Android yang terbukti, UNVERIFIED, status GD32-E22. Trello tidak bisa menyimpan file, kartu hanya menunjuk ke sini.
 
 ## v2.4.0 — 2026-12-08
 

@@ -101,6 +101,14 @@ class EepromPageSweep(CL23Command):
         p = params or {}
         self._page = p.get("page")
         self._expect_wipe = bool(p.get("expect_wipe", False))
+        # page 62 saja: "set" = kursor OTA harus terisi (bukan ff ff), "sentinel" = harus ff ff
+        self._cursor = p.get("expect_cursor")
+        # page non-62: "zero" = harus 00 semua, "nonzero" = harus berisi data
+        self._data = p.get("expect_data")
+        # page 63 saja: "join_set" = JoinEUI [8:16] non-nol, "join_default" = JoinEUI nol + DevEUI [0:8] terisi
+        self._eui = p.get("expect_eui")
+        # page 62 saja: byte [6] harus 0x5A (image meta committed, OTA-01); NG bila 0x00
+        self._meta = bool(p.get("expect_meta_committed", False))
 
     def read_page(self, page_id: int):
         result = self.xfer(CmdId.EEPROM_PAGE_READ, bytes([page_id]))
@@ -119,6 +127,24 @@ class EepromPageSweep(CL23Command):
         data = self.read_page(page_id)
         if data is None:
             return f"NG:page {page_id} {self._read_fail_note(page_id)}"
+        if self._cursor and page_id == PAGE62:
+            is_ff = data[0:2] == b"\xff\xff"
+            if self._cursor == "set" and is_ff:
+                return f"NG:kursor OTA masih ff ff - tidak ada frame tersimpan (transfer tidak jalan). page 62: {_fmt(data)}"
+            if self._cursor == "sentinel" and not is_ff:
+                return f"NG:kursor OTA bukan ff ff. page 62: {_fmt(data)}"
+        if self._meta and page_id == PAGE62 and data[6] != 0x5A:
+            return f"NG:page 62 byte[6] = 0x{data[6]:02x}, seharusnya 0x5a (image meta belum di-commit). page 62: {_fmt(data)}"
+        if self._eui and page_id == 63:
+            dev, join = data[0:8], data[8:16]
+            if self._eui == "join_set" and not any(join):
+                return f"NG:JoinEUI masih nol - seed JoinEUI tidak tersimpan. page 63: {_fmt(data)}"
+            if self._eui == "join_default" and (any(join) or not any(dev)):
+                return f"NG:setelah reset JoinEUI harus default (nol) dan DevEUI tetap terisi. page 63: {_fmt(data)}"
+        if self._data == "zero" and any(data):
+            return f"NG:page {page_id} harus nol semua. isi: {_fmt(data)}"
+        if self._data == "nonzero" and not any(data):
+            return f"NG:page {page_id} masih nol - seed/data tidak tersimpan. isi: {_fmt(data)}"
         return f"OK:page {page_id}: {_fmt(data)}"
 
     def _sweep(self, start: int, end: int, expect_wipe: bool) -> str:
