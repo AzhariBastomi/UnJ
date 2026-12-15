@@ -35,7 +35,7 @@ except ImportError:
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "lib"))
     from commands.cl23.base import CL23Command, CmdId, is_silent_hold
 
-from commands.cl23.bl_tools import (read_fw, fw_max_size, check_fw_size, check_bl_crc_tag,
+from commands.cl23.bl_tools import (read_fw, fw_max_size, check_fw_size, check_bl_crc_tag, check_bl_layout,
                                     check_app_for_bl_ota)
 
 _NO_FRAME = 0xFFFF   # nilai last_frame_id jika belum ada frame yang tersimpan
@@ -63,6 +63,9 @@ class BLWriteFirmwareV2(CL23Command):
         # Override gate versi App untuk OTA region BL (hanya kalau sengaja).
         self._allow_old_app = bool(p.get("allow_old_app", False))
         self._progress_cb  = p.get("progress_cb",  None)
+        # Uji FR01-07: berhenti sengaja setelah N frame terkirim (cursor resume tersimpan
+        # di page 62). Return "OK:" supaya step dianggap lulus. None = transfer penuh.
+        self._stop_after_frames = p.get("stop_after_frames")
 
     def _resolve_fw_path(self) -> str:
         if self._fw_path:
@@ -101,12 +104,22 @@ class BLWriteFirmwareV2(CL23Command):
             tag_err = check_bl_crc_tag(self._fw_path)
             if tag_err:
                 return tag_err
-            if not self._allow_old_app:
-                ver = self.xfer(CmdId.USR_GET_VER, timeout=2.0)
-                if ver.valid and len(ver.payload) >= 3:
-                    old_err = check_app_for_bl_ota(tuple(ver.payload[:3]))
-                    if old_err:
-                        return old_err
+            ver = self.xfer(CmdId.USR_GET_VER, timeout=2.0)
+            if not self._allow_old_app and ver.valid and len(ver.payload) >= 3:
+                old_err = check_app_for_bl_ota(tuple(ver.payload[:3]))
+                if old_err:
+                    return old_err
+            # BL split (>= v2.0.0) cuma terima body 28 KiB; BL lama (migrasi)
+            # butuh combined 32 KiB. Versi BL = cmd 12 byte 3..5 (bila ada).
+            bl_ver = tuple(ver.payload[3:6]) if ver.valid and len(ver.payload) >= 6 else None
+            try:
+                img_len = len(read_fw(self._fw_path, "bl"))
+            except ValueError as e:
+                return str(e)
+            layout_err = check_bl_layout(img_len, bl_ver)
+            if layout_err:
+                return layout_err
+            max_size = min(max_size, img_len)
 
         fw_data = read_fw(self._fw_path, self._region)[:max_size]
 
@@ -343,6 +356,7 @@ class BLWriteFirmwareV2(CL23Command):
                 self._progress_cb(100)
             return "OK"
 
+        sent_frames = 0
         while i < total:
             chunk     = fw_data[i: i + chunk_size]
             chunk_len = len(chunk)
@@ -383,12 +397,18 @@ class BLWriteFirmwareV2(CL23Command):
 
             i        += chunk_len
             frame_id += 1
+            sent_frames += 1
             pct       = i / total * 100
             _log.debug("  [ACK] frame %d/%d  %.1f%%",
                        frame_id - 1, total_frames - 1, pct)
 
             if self._progress_cb:
                 self._progress_cb(pct)
+
+            stop = self._stop_after_frames
+            if stop and sent_frames >= int(stop) and i < total:
+                return (f"OK:putus sengaja setelah {sent_frames} frame "
+                        f"(last_frame={frame_id - 1}, {pct:.1f}%) -- cursor resume tersimpan")
 
         _log.debug("  Semua %d frame terkirim", frame_id)
         return "OK"

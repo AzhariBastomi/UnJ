@@ -11,9 +11,11 @@ except ImportError:
 
 
 class IrdaDisable(CL23Command):
+    RETRIES = 1   # menutup sesi: kirim ulang ke sesi yang sudah tertutup percuma
     def execute(self) -> str:
         result = self.xfer(CmdId.IRDA_DISABLE)
-        if not result.valid and result.error not in ("ACK",):
+        # 0xFE tunggal = device menutup sesi (itu jawabannya, SWM IrdaDisable.py)
+        if not result.valid and result.error not in ("ACK", "SESSION_CLOSED"):
             return f"NG:{result.error}"
         _log.debug("  IrDA Disable → OK")
         return "OK:IrDA dinonaktifkan"

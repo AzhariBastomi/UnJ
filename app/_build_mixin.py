@@ -334,7 +334,7 @@ class BuildMixin:
         if fw_ok is None:
             fw_ok = True
             _ota_proj = next(
-                (p.rstrip(":") for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:") if self._project == p.rstrip(":")),
+                (p.rstrip(":") for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:", "cl23_kg200z_fr01_ota:") if self._project == p.rstrip(":")),
                 None
             )
             if _ota_proj:

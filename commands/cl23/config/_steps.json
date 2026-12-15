@@ -117,6 +117,56 @@
         "expect_wipe": true
       }
     },
+    "eeprom_dump_p0": {
+      "label": "EEPROM Page 0",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 0}
+    },
+    "eeprom_dump_p23": {
+      "label": "EEPROM Page 23",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 23}
+    },
+    "eeprom_dump_p56": {
+      "label": "EEPROM Page 56",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 56}
+    },
+    "eeprom_dump_p57": {
+      "label": "EEPROM Page 57",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 57}
+    },
+    "eeprom_dump_p58": {
+      "label": "EEPROM Page 58",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 58}
+    },
+    "eeprom_dump_p59": {
+      "label": "EEPROM Page 59",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 59}
+    },
+    "eeprom_dump_p60": {
+      "label": "EEPROM Page 60",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 60}
+    },
+    "eeprom_dump_p62": {
+      "label": "EEPROM Page 62",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 62}
+    },
+    "eeprom_dump_p63": {
+      "label": "EEPROM Page 63",
+      "command_class": "commands.cl23.eeprom_page_sweep.EepromPageSweep",
+      "params": {"page": 63}
+    },
+    "backup_write_usage_seed": {
+      "label": "Seed Usage History",
+      "command_class": "commands.cl23.backup_write_usage.BackupWriteUsage",
+      "params": {"day": 1, "daily_usage_m3": 1.5, "whole_month_usage_m3": [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.0]}
+    },
     "factory_outgoing_reset": {
       "label": "Factory Outgoing Reset",
       "command_class": "commands.cl23.factory_outgoing_reset.FactoryOutgoingReset",
@@ -124,9 +174,30 @@
       "post_popup2": "Letakan aktivator",
       "post_popup_s": 10,
       "post_popup_phase2_pct": 90,
+      "no_retry": true,
+      "timeout_s": 60,
       "params": {
         "confirm": true
       }
+    },
+    "get_chip_id": {
+      "label": "Get Chip ID",
+      "command_class": "commands.cl23.get_chip_id.GetChipId"
+    },
+    "power_cycle": {
+      "label": "Lepas dan Pasang Power",
+      "command_class": "commands.cl23.ping.Ping",
+      "post_popup": "LEPAS baterai / power unit SEKARANG",
+      "post_popup2": "PASANG kembali baterai / power, tunggu unit menyala",
+      "post_popup_s": 30,
+      "post_popup_phase2_pct": 50,
+      "post_wait_s": 8
+    },
+    "write_fw_interrupt": {
+      "label": "Write BL Firmware (putus sengaja)",
+      "command_class": "commands.cl23.bl_write_firmware_v2.BLWriteFirmwareV2",
+      "no_retry": true,
+      "params": {"region": "bl", "stop_after_frames": 8}
     },
     "get_id": {
       "label": "Get Device ID",
@@ -331,6 +402,10 @@
       "label": "Get Image Info",
       "command_class": "commands.cl23.get_image_info.GetImageInfo"
     },
+    "clear_history": {
+      "label": "Clear Usage History",
+      "command_class": "commands.cl23.clear_history.ClearHistory"
+    },
     "write_image_meta": {
       "label": "Write Image Metadata",
       "command_class": "commands.cl23.write_image_meta.WriteImageMeta",
@@ -340,6 +415,10 @@
       "label": "Set Ship State",
       "command_class": "commands.cl23.set_ship_state.SetShipState",
       "no_retry": true
+    },
+    "verify_ship_state": {
+      "label": "Verify Ship State",
+      "command_class": "commands.cl23.verify_ship_state.VerifyShipState"
     },
     "profiling_get_data": {
       "label": "Get Profiling",

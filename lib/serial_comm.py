@@ -236,6 +236,7 @@ class CL23Parser(BaseParser):
         116:  "SET_BATTERY_USAGE", 117: "SET_IRDA_ALWAYS_ON",
         118:  "USR_SET_SHIP_STATE", 119: "WRITE_IMAGE_META",
         120:  "GET_BUILD_INFO",   121: "GET_IMAGE_INFO",
+        122:  "USR_HISTORY_CLEAR",
     }
 
     def __init__(self, crc_type: str = "crc32mpeg2",
@@ -316,6 +317,12 @@ class CL23Parser(BaseParser):
             self._log.debug("[CL23 RX] NAK (0x0f)")
             self._buf.clear()
             return ParseResult(raw=raw, payload=b"", valid=False, error="NAK")
+
+        # --- 0xFE tunggal: device menutup sesi IrDA (jawaban IRDA_DISABLE) ---
+        if raw == b"\xfe":
+            self._log.debug("[CL23 RX] sesi IrDA ditutup (0xFE)")
+            self._buf.clear()
+            return ParseResult(raw=raw, payload=b"", valid=True, error="SESSION_CLOSED")
 
         # --- Penolakan 1 byte tanpa frame (SWM Env.py SCP_RESP_*) ---
         if raw in self.BARE_REFUSALS:

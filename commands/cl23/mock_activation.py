@@ -3,7 +3,7 @@
 Langkah:
   1. RtcSetTime (sync ke PC)
   2. UserSetConfig (set config default)
-  3. Poll DevGetInfo sampai join_status=1 AND uplink_status=1
+  3. Poll DevGetInfo sampai ever_joined=1 AND last_uplink_success=1
 
 Max retries: 12 × 10 detik = 120 detik
 """
@@ -26,8 +26,6 @@ _log = logging.getLogger(__name__)
 class MockActivation(CL23Command):
     MAX_RETRIES       = 12
     POLL_INTERVAL_SEC = 10
-    IDX_JOIN_STATUS   = 18
-    IDX_UPLINK_STATUS = 19
 
     def execute(self) -> str:
         # Step 1: sync RTC
@@ -47,12 +45,16 @@ class MockActivation(CL23Command):
             if r != "OK":
                 return f"NG:DevGetInfo {r}"
 
-            d = get_info._last_payload
-            if d is None or len(d) <= max(self.IDX_JOIN_STATUS, self.IDX_UPLINK_STATUS):
+            # Pakai flag hasil parse DevGetInfo (sesuai layout payload). Dulu index
+            # 18/19 dibaca langsung = "last uplink OK" dan "uplink dalam retry",
+            # bukan ever-joined (byte 17) + last-uplink-OK (byte 18) seperti SWM
+            # MockActivation.py — sukses salah dinilai.
+            info = get_info.get_info()
+            if "ever_joined" not in info or "last_uplink_success" not in info:
                 return "NG:payload terlalu pendek"
 
-            join_st   = d[self.IDX_JOIN_STATUS]
-            uplink_st = d[self.IDX_UPLINK_STATUS]
+            join_st   = int(info["ever_joined"])
+            uplink_st = int(info["last_uplink_success"])
             _log.debug(f"  [{attempt}/{self.MAX_RETRIES}] Join={join_st} Uplink={uplink_st}")
 
             if join_st == 1 and uplink_st == 1:

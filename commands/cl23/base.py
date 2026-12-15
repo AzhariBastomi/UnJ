@@ -93,6 +93,7 @@ class CmdId:
     WRITE_IMAGE_META        = 119
     GET_BUILD_INFO          = 120
     GET_IMAGE_INFO          = 121
+    USR_HISTORY_CLEAR       = 122
 
 
 def is_silent_hold(result: ParseResult) -> bool:

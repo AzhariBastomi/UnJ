@@ -11,6 +11,11 @@ fail-signature commissioning di firmware >= v1.5.1 (SOP sec.10):
     (cmd 18) atau device masih image < v1.5.1, JoinAccept gagal MIC di
     LoRaWAN 1.0.3 dan device TIDAK PERNAH join. Perbaikan: jalankan ulang
     cmd 17 (LoraSetAppKey) yang me-mirror page 55, lalu reboot.
+AppKey/NwkKey dari cmd 22 SELALU kembali nol (device tidak pernah membuka key,
+SWM docs/device_flows_sop.md §2). Jadi keduanya ditampilkan "<redacted>" dan
+cek NwkKey == AppKey hanya dijalankan kalau kedua slot berisi non-nol
+(firmware lama) — membandingkan dua slot nol tidak membuktikan apa-apa.
+TX power / DR / RX1 delay bernilai 0xFF = "MAC belum siap" (bukan 255).
 JoinEUI SENGAJA tidak dicek di sini. Nilai benarnya beda per deployment
 (commissioning.json punya profilnya sendiri, mis. 1111111111111111), dan
 loader sudah membandingkannya lewat badge "vs Commissioning". Angka
@@ -34,6 +39,20 @@ except ImportError:
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
     _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "lib"))
     from commands.cl23.base import CL23Command, CmdId
+
+
+MAC_NOT_READY = 0xFF
+_ZERO16 = "00" * 16
+
+
+def mac_field(v):
+    """0xFF di TX power / DR / RX1 delay = sentinel firmware "MAC not ready"."""
+    return "not ready (0xFF)" if v == MAC_NOT_READY else v
+
+
+def key_text(hexstr: str) -> str:
+    """Slot key nol = device menyembunyikan key → jangan tampil seperti key asli."""
+    return "<redacted>" if hexstr in ("N/A", _ZERO16) else hexstr
 
 
 class LoraGetConfig(CL23Command):
@@ -64,9 +83,9 @@ class LoraGetConfig(CL23Command):
             "join_eui":      d[14:22].hex(),
             "app_key":       d[22:38].hex() if len(d) >= 38 else "N/A",
             "nwk_key":       d[38:54].hex() if len(d) >= 54 else "N/A",
-            "tx_power":      d[54] if len(d) > 54 else "N/A",
-            "data_rate":     d[55] if len(d) > 55 else "N/A",
-            "rx1_delay":     d[56] if len(d) > 56 else "N/A",
+            "tx_power":      mac_field(d[54]) if len(d) > 54 else "N/A",
+            "data_rate":     mac_field(d[55]) if len(d) > 55 else "N/A",
+            "rx1_delay":     mac_field(d[56]) if len(d) > 56 else "N/A",
             # SWM LoraGetConfig.py juga baca byte ini secara opsional
             "adr":           ("ON" if d[57] == 1 else "OFF" if d[57] == 0
                               else f"unknown({d[57]})") if len(d) > 57 else "N/A",
@@ -79,7 +98,8 @@ class LoraGetConfig(CL23Command):
         # ── Verifikasi commissioning (SOP sec.10, fw >= v1.5.1) ─────────────
         problems = []
         if self._check_keys and config["join_mode"] == "OTAA":
-            if (config["app_key"] != "N/A" and config["nwk_key"] != "N/A"
+            if (config["app_key"] not in ("N/A", _ZERO16)
+                    and config["nwk_key"] not in ("N/A", _ZERO16)
                     and config["nwk_key"] != config["app_key"]):
                 problems.append(
                     "NwkKey != AppKey — JoinAccept gagal MIC di LoRaWAN 1.0.3, "
@@ -97,8 +117,8 @@ class LoraGetConfig(CL23Command):
             f"DevAddr    : {config['dev_addr']}",
             f"DevEUI     : {config['dev_eui']}",
             f"JoinEUI    : {config['join_eui']}",
-            f"AppKey     : {config['app_key']}",
-            f"NwkKey     : {config['nwk_key']}",
+            f"AppKey     : {key_text(config['app_key'])}",
+            f"NwkKey     : {key_text(config['nwk_key'])}",
             f"TX Power   : {config['tx_power']}",
             f"Data Rate  : {config['data_rate']}",
             f"RX1 Delay  : {config['rx1_delay']}",
@@ -115,6 +135,8 @@ class LoraGetConfig(CL23Command):
 
 # ── Standalone test ──────────────────────────────────────────────────────────
 if __name__ == "__main__":
+    assert mac_field(0xFF) == "not ready (0xFF)" and mac_field(5) == 5
+    assert key_text(_ZERO16) == "<redacted>" and key_text("ab" * 16) == "ab" * 16
     import sys as _sys, os as _os
     _sys.path.insert(0, _os.path.join(_os.path.dirname(__file__), "..", "..", "lib"))
     import serial_manager as sm

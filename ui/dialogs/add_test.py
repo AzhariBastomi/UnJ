@@ -85,6 +85,7 @@ class AddTestDialog(TouchPopupMixin, tk.Toplevel):
                 "cl23_ota":    "Project aktif: CL23 OTA  (cl23 / flash / BEXA tidak bisa ditambahkan)",
                 "cl23_ota2":   "Project aktif: CL23 OTA2  (cl23 / flash / BEXA tidak bisa ditambahkan)",
                 "cl23_ota_bl": "Project aktif: CL23 OTA BL  (cl23 / flash / BEXA tidak bisa ditambahkan)",
+                "cl23_kg200z_fr01_ota": "Project aktif: CL23 KG200Z FR-01 OTA  (cl23 / flash / BEXA tidak bisa ditambahkan)",
                 "bexa":        "Project aktif: BEXA  (cl23 / flash / OTA tidak bisa ditambahkan)",
                 "cl23_join":   "Project aktif: CL23 Join  (flash / OTA / BEXA tidak bisa ditambahkan)",
             }.get(self._current_project, f"Project aktif: {self._current_project}")

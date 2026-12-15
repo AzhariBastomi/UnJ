@@ -4,7 +4,34 @@ Semua perubahan dicatat di sini, entri terbaru di atas (lihat CLAUDE.md aturan 5
 Riwayat sebelum v1.9.0 ada di `git log` — pesan commit v1.2.0–v1.8.1 terpotong di
 tanda `->` karena bug `.bat` lama.
 
-## Belum dirilis
+## v2.5.0 — 2026-12-15
+
+MINOR: sinkron ulang dengan SWM_Test_Scripts (App/BL v2.0.0, bootloader split; sebelumnya App v1.45.0 / BL v1.6.1).
+Detail dan keputusan terbuka: docs/CL23_SWM_Sync_2026-12-15.md. Belum diuji di device fisik.
+
+- commands/cl23/verify_ship_state.py (baru), config/_steps.json, cl23_ship_state.feature: pasangan GET untuk set_ship_state - baca ulang USR_GET_CONFIG + EEPROM page 57 (tx_power, dr, rx1, ADR, class) dan bandingkan dengan nilai yang ditulis. GET_LORA_DATA hanya info (nilai live MAC baru berubah setelah boot/join).
+- app/_registrations.py, _build_mixin.py, _settings_mixin.py, _test_mgmt_mixin.py, ui/dialogs/add_test.py: prefix cl23_kg200z_fr01_ota ditambahkan ke daftar suite OTA, sehingga tombol 'OTA Settings' (bukan 'Commissioning') muncul untuk suite FR-01 OTA.
+- commands/cl23/get_chip_id.py (baru), config/_steps.json: step get_chip_id (cmd 30, 2 byte alamat EEPROM + NOR id; harus a000 di build App).
+- commands/cl23/config/cl23_kg200z_power_cycle.feature (baru), _steps.json power_cycle: uji FR01-03 - popup countdown LEPAS lalu PASANG power setelah SCP 109, lalu cek App + page 62 ff ff.
+- commands/cl23/config/cl23_kg200z_fr01_ota.feature/.json (baru), bl_write_firmware_v2.py (param stop_after_frames), _steps.json write_fw_interrupt: uji FR01-07 - transfer OTA BL diputus sengaja, lalu SCP 109, cursor page 62 harus kembali ff ff. Pilih BL_body_v2.0.0.bin di OTA Settings.
+- commands/cl23/config/_steps.json: factory_outgoing_reset diberi no_retry=true dan timeout_s=60. Tanpa ini runner mengulang step tiap ~18 dtk dan cmd 109 (destruktif) terkirim 4x saat unit tanpa sensor (device menunggu sensor sampai ~30 dtk).
+- commands/cl23/config/cl23_kg200z_fr01.feature, cl23_kg200z_history_clear.feature (baru), config/_steps.json: suite uji kartu Trello KG200Z #240 (SCP 109, page 62 ff ff, unit kembali App) dan #244/#245 (SCP 122 hanya hapus page 0..23, page 56/57/60/63 tetap); step baru eeprom_dump_p<N> dan backup_write_usage_seed. Belum dijalankan di unit. Detail test case: Project claude/ doc Test Case KG200Z.
+- commands/cl23/clear_history.py (baru), base.py, lib/serial_comm.py, config/_steps.json: command USR_HISTORY_CLEAR (122 / 0x7A) dan step clear_history; hapus EEPROM page 0..23, bukan factory reset.
+- commands/cl23/eeprom_page_sweep.py: pasca SCP 109 page 62 dinilai cursor OTA FF FF (sentinel BOOT_OTA_NO_FRAME; 00 00 bukan sentinel dan membuat bootloader menolak App utuh); page 57 masuk REWRITTEN (ditulis ulang tiap boot), tidak lagi dituntut 0x00. Self-check diperbarui.
+- commands/cl23/backup_read_usage.py dan backup_write_usage.py: slot history adalah pulsa mentah, pembagi dari resolusi counter (USR_GET_CONFIG byte 9: 1L 1000, 10L 100, 100L 10, 0.1L 10000), bukan selalu 100 (salah di sync 2026-10-26 untuk resolusi selain 10L). Baca: hari lalu bulan dalam satu run, slot 0xFFFFFFFF dilewati, NAK tidak menghentikan range berikut. Tulis: NG bila resolusi tak terbaca atau nilai di luar u32.
+- commands/cl23/bl_tools.py dan bl_write_firmware_v2.py: OTA Bootloader mengenal bootloader split v2.0.0. check_bl_layout menolak sebelum erase bila bentuk image tak cocok dengan BL terpasang (BL 2.0.0 atau lebih baru hanya body 28672 B, BL lama hanya combined 32768 B); check_bl_crc_tag menerima 28672 dan 32768 B. Self-check ditambahkan.
+- commands/cl23/get_build_info.py: image_kind 2 = migration dikenali.
+- commands/cl23/lora_force_join.py: byte status [0] diperiksa dulu; 0xE6 (recovery window, baterai di bawah 5 persen, jam device maju) kini NG, dulu terbaca join dipicu. Timeout 10 s, satu kali kirim.
+- commands/cl23/lora_get_config.py: TX power, DR, RX1 delay bernilai 0xFF ditampilkan not ready; AppKey dan NwkKey (selalu nol dari device) ditampilkan redacted dan cek NwkKey sama AppKey hanya jalan bila keduanya non-nol.
+- commands/cl23/lora_get_last_submit_time.py: nilai dibaca sebagai jam dinding device (zona dari USR_GET_CONFIG), menampilkan usia dan fresh atau stale (toleransi 120 s); epoch 0 atau 0xFFFFFFFF = belum pernah submit; param require_fresh opsional.
+- commands/cl23/sensor_calibration.py: SENSOR_RESET_CONFIG (cmd 3) sekali sebelum loop (param sensor_reset); USR_RESET_CONFIG (cmd 9) opsional lewat user_reset, default mati.
+- commands/cl23/mock_activation.py: indeks DEV_GET_INFO salah (membaca byte 18/19 = last uplink OK dan uplink retry); kini memakai flag ever_joined dan last_uplink_success hasil parse DevGetInfo.
+- commands/cl23/irda_disable.py dan lib/serial_comm.py: balasan 0xFE tunggal (device menutup sesi IrDA) dianggap sukses, satu kali kirim.
+- commands/cl23/config/cl23_set_config_lora.feature: lora_set_adr dipindah sebelum lora_set_config (selama ADR ON, stack menimpa DR dan TX power).
+- commands/cl23/factory_outgoing_reset.py: docstring page 57 dan 62 disesuaikan.
+- docs: CL23_Command_Reference.docx (cmd 122, history pulsa, OTA BL split), CL23_OTA_Setup_Guide.docx (bentuk file BL), CL23_SWM_Sync_2026-12-15.md, CLAUDE.md catatan sinkron.
+
+Sebelumnya (commit 1b4e7d4, belum dirilis saat itu, ikut rilis ini):
 
 - commands/cl23/config/cl23_bl_idle_flow.feature: suite baru RST-03 sekali klik (app_goto_bl, bl_get_session, bl_idle_check x3, bl_goto_app); masuk Bootloader otomatis dan kembali ke App di akhir. Total sekitar 31 menit.
 - commands/cl23/config/cl23_bl_idle_check.feature: dihapus, digantikan cl23_bl_idle_flow.feature.

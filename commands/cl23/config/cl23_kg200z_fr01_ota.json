@@ -1,0 +1,20 @@
+{
+  "_dialog": {
+    "title": "OTA Settings",
+    "sections": [
+      {
+        "label": "Firmware",
+        "fields": [
+          {
+            "key": "fw_version",
+            "label": "File",
+            "type": "firmware"
+          }
+        ]
+      }
+    ]
+  },
+  "_doc": "Uji FR01-07: pilih BL_body_v2.0.0.bin (28672 B). Transfer sengaja diputus, tidak diaktifkan.",
+  "label": "CL23 KG200Z FR-01 OTA",
+  "fw_version": ""
+}

@@ -88,7 +88,7 @@ class SettingsMixin:
         _cfg_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "commands", "cl23", "config")
         active_json = None
-        for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:"):
+        for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:", "cl23_kg200z_fr01_ota:"):
             prefix_key = p.rstrip(":")
             if any(n.startswith(p) for n in self._test_names):
                 try:

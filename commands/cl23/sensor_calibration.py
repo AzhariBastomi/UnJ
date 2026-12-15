@@ -12,6 +12,13 @@ Kondisi stop:
 
 max_fwd_pulse dapat dioverride lewat params={"max_fwd_pulse": N} di JSON.
 
+Sebelum loop (alur app commissioning WorkflowFactory.sensor, SWM SensorCalibration
+.py sync 2026-12-15): SENSOR_RESET_CONFIG (cmd 3) sekali supaya siklus mulai
+bersih — params sensor_reset (default True). USR_RESET_CONFIG (cmd 9, supaya
+sensor_set_counter mulai dari nol) hanya kalau params user_reset=true; default
+False karena menghapus config user dan tiap suite jig sudah punya step
+user_reset_config sendiri.
+
 Selama loop berjalan, keepalive ping (controllers/keepalive.py) di-pause
 supaya tidak berebut akses serial port yang sama dengan polling
 SENSOR_GET_CONFIG/SENSOR_GET_DATA di sini.
@@ -61,6 +68,8 @@ class SensorCalibration(CL23Command):
         super().__init__(conn, timeout)
         p = params or {}
         self._max_fwd_pulse = int(p.get("max_fwd_pulse", self.DEFAULT_MAX_FWD_PULSE))
+        self._sensor_reset  = bool(p.get("sensor_reset", True))
+        self._user_reset    = bool(p.get("user_reset", False))
 
     def _check_cal_status(self, status_byte: int) -> str:
         """Return "" jika OK, atau pesan error."""
@@ -136,6 +145,13 @@ class SensorCalibration(CL23Command):
             bwd = last_info["bwd_pulse"] if last_info else "?"
             return (f"NG:Kalibrasi dibatalkan  |  "
                     f"Forward pulse: {fwd}  Backward pulse: {bwd}")
+
+        for enabled, cmd, what in ((self._user_reset, CmdId.USR_RESET_CONFIG, "user reset (cmd 9)"),
+                                   (self._sensor_reset, CmdId.SENSOR_RESET_CONFIG, "sensor reset config (cmd 3)")):
+            if enabled:
+                r = self.xfer(cmd, timeout=3.0)
+                if not r.valid and r.error != "ACK":
+                    return f"NG:{what} gagal: {r.error} — kalibrasi tidak dimulai"
 
         deadline  = _time.time() + self.SAFETY_TIMEOUT_SEC
         last_info = None

@@ -14,7 +14,7 @@ from app._btn_registry import register
 # ------------------------------------------------------------------
 register(
     prefixes      = ["cl23:", "cl23_"],
-    excludes      = ["cl23_ota:", "cl23_ota2:", "cl23_ota_bl:"],
+    excludes      = ["cl23_ota:", "cl23_ota2:", "cl23_ota_bl:", "cl23_kg200z_fr01_ota:"],
     label         = "⚙ Commissioning",
     dialog        = "ui.dialogs.JsonFieldSettingsDialog",
     on_save_attr  = "_on_any_dialog_saved",
@@ -25,7 +25,7 @@ register(
 # CL23 — OTA Settings
 # ------------------------------------------------------------------
 register(
-    prefixes      = ["cl23_ota:", "cl23_ota2:", "cl23_ota_bl:"],
+    prefixes      = ["cl23_ota:", "cl23_ota2:", "cl23_ota_bl:", "cl23_kg200z_fr01_ota:"],
     label         = "⚙ OTA Settings",
     dialog        = "ui.dialogs.JsonFieldSettingsDialog",
     on_save_attr  = "_on_any_dialog_saved",

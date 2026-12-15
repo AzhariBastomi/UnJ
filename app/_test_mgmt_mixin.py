@@ -83,7 +83,7 @@ class TestMgmtMixin:
                     _json.dump(data, f, indent=2, ensure_ascii=False)
                 log.info("[clear] flash.json[%s]: semua field 'file' direset", flash_proj)
 
-            elif any(project == p.rstrip(":") for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:")):
+            elif any(project == p.rstrip(":") for p in ("cl23_ota:", "cl23_ota2:", "cl23_ota_bl:", "cl23_kg200z_fr01_ota:")):
                 path = os.path.join(_ROOT, "..", "commands", "cl23", "config",
                                     f"{project}.json")
                 with open(path, encoding="utf-8") as f:

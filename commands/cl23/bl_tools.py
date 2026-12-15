@@ -17,7 +17,13 @@ _log = logging.getLogger(__name__)
 # Batas ukuran image OTA per region — sama dengan SWM Lib/Env.py
 # (AppConstants.FW_APP_MAX_SIZE / FW_BOOTLOADER_MAX_SIZE).
 APP_MAX_SIZE = 1024 * 160   # 160 KB
-BL_MAX_SIZE  = 1024 * 32    # 32 KB
+BL_MAX_SIZE  = 1024 * 32    # 32 KB (combined: stub 4 KiB + body 28 KiB)
+# Bootloader split (SWM v2.0.0): stub 4 KiB resident tidak pernah ditulis ulang;
+# OTA BL dari App v2.0.0+ mengirim BODY 28 KiB (BL_body_vX.bin, tag CRC di 4 byte
+# terakhir body) ke staging 0x08038000. Hanya unit BL < v2.0.0 (App migrasi,
+# GET_BUILD_INFO image_kind 2) yang menerima image combined 32 KiB.
+BL_BODY_SIZE = 1024 * 28    # 28 KB
+SPLIT_BL_MIN_VERSION = (2, 0, 0)
 
 
 # ── Paket unified SWMPKG01 (.pkg) ────────────────────────────────────────────
@@ -89,12 +95,34 @@ def check_fw_size(fw_path: str, region: str) -> "str | None":
                 f"{reg} ({limit} B) — salah pilih file firmware?")
     return None
 
+def check_bl_layout(image_len: int, bl_version) -> "str | None":
+    """Cocokkan bentuk image BL dengan BL yang sedang terpasang (cmd 12 byte 3..5).
+
+    BL >= v2.0.0 (split) hanya menerima body 28 KiB; BL lebih lama menerima
+    combined 32 KiB (migrasi). Salah bentuk = NAK di BL_SET_RDY, atau lebih buruk
+    menulis ke region yang salah, jadi ditolak SEBELUM erase. bl_version None
+    (tidak terbaca) -> tidak ditolak, biar firmware yang memutuskan."""
+    if bl_version is None:
+        return None
+    split = tuple(bl_version) >= SPLIT_BL_MIN_VERSION
+    ver = ".".join(map(str, bl_version))
+    if split and image_len != BL_BODY_SIZE:
+        return (f"NG:BL terpasang v{ver} (split) hanya menerima body {BL_BODY_SIZE} B "
+                f"(BL_body_vX.bin), file ini {image_len} B. Pakai body, bukan image "
+                "combined / .pkg. Belum ada yang dihapus.")
+    if not split and image_len != BL_MAX_SIZE:
+        return (f"NG:BL terpasang v{ver} (belum split) butuh image combined {BL_MAX_SIZE} B "
+                f"untuk migrasi, file ini {image_len} B. Belum ada yang dihapus.")
+    return None
+
+
 def check_bl_crc_tag(fw_path: str) -> "str | None":
     """Tolak image Bootloader yang tag CRC-nya hilang / salah. Return pesan NG
     atau None kalau aman.
 
-    Image BL harus utuh 32 KB dengan tag CRC-32/MPEG-2 (isi 32764 B) di 4 byte
-    terakhir (ci/fw_crc.py --bootloader). Bootloader memeriksa tag yang sama
+    Image BL harus utuh (body split 28 KB atau combined 32 KB) dengan tag
+    CRC-32/MPEG-2 atas isi sebelumnya di 4 byte terakhir (ci/fw_crc.py
+    --body / --bootloader). Bootloader memeriksa tag yang sama
     sebelum lompat ke App, jadi image tanpa tag / basi membuat unit tertahan
     di bootloader. Dicek SEBELUM erase (cmd 100), jadi App tetap utuh.
     Referensi: SWM OtaWriteFirmware.verify_bl_crc_tag().
@@ -104,10 +132,10 @@ def check_bl_crc_tag(fw_path: str) -> "str | None":
     except ValueError as e:
         return str(e)
     name = os.path.basename(fw_path)
-    if len(data) != BL_MAX_SIZE:
-        return (f"NG:{name} = {len(data)} B, bukan image region Bootloader "
-                f"{BL_MAX_SIZE} B — tag CRC tidak ada di ujung region. "
-                "Belum ada yang dihapus.")
+    if len(data) not in (BL_MAX_SIZE, BL_BODY_SIZE):
+        return (f"NG:{name} = {len(data)} B, bukan image Bootloader "
+                f"{BL_BODY_SIZE} B (body split) atau {BL_MAX_SIZE} B (combined) — "
+                "tag CRC tidak ada di ujung image. Belum ada yang dihapus.")
     tag = int.from_bytes(data[-4:], "little")
     crc = Crc32Mpeg2.calc(data[:-4])
     if tag != crc:
@@ -192,3 +220,12 @@ def is_ota_image_complete(fw_size: int, last_frame_id: int,
     frames_written = last_frame_id + 1
     frames_needed  = (fw_size + chunk_size - 1) // chunk_size
     return frames_written >= frames_needed
+
+
+if __name__ == "__main__":
+    assert check_bl_layout(BL_BODY_SIZE, (2, 0, 0)) is None            # split -> body
+    assert check_bl_layout(BL_MAX_SIZE, (2, 0, 0)).startswith("NG:")   # split tolak combined
+    assert check_bl_layout(BL_MAX_SIZE, (1, 6, 2)) is None             # migrasi -> combined
+    assert check_bl_layout(BL_BODY_SIZE, (1, 6, 2)).startswith("NG:")
+    assert check_bl_layout(BL_BODY_SIZE, None) is None                 # versi tak terbaca
+    print("bl_tools self-check OK")
